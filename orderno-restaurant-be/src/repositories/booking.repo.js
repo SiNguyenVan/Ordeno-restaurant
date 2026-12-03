@@ -1,4 +1,57 @@
 const { db } = require('../database/db');
+const DeliveryRepository = require('./delivery.repo');
+const PaymentRepository = require('./payment.repo');
+
+const attachDeliverySummary = (bookingRow) => {
+  if (!bookingRow) return bookingRow;
+  const delivery = DeliveryRepository.findByBookingId(bookingRow.id);
+  const latestPayment = PaymentRepository.findLatestByBookingId(bookingRow.id);
+
+  const stuartId = bookingRow.stuart_id || delivery?.external_job_id || null;
+  const stuartTrackingUrl = bookingRow.stuart_tracking_url || delivery?.tracking_url || null;
+
+  return {
+    ...bookingRow,
+    stuart_id: stuartId,
+    stuart_tracking_url: stuartTrackingUrl,
+    payment: latestPayment
+      ? {
+          id: latestPayment.id,
+          provider: latestPayment.provider,
+          provider_order_id: latestPayment.provider_order_id,
+          ext_order_id: latestPayment.ext_order_id,
+          amount: Number(latestPayment.amount) / 100,
+          amount_minor: Number(latestPayment.amount),
+          currency: latestPayment.currency,
+          status: latestPayment.status,
+          redirect_url: latestPayment.redirect_url,
+          created_at: latestPayment.created_at,
+          updated_at: latestPayment.updated_at,
+        }
+      : null,
+    delivery: delivery
+      ? {
+          id: delivery.id,
+          provider: delivery.provider,
+          external_job_id: delivery.external_job_id,
+          status: delivery.status,
+          stuart_status: delivery.stuart_status,
+          tracking_url: delivery.tracking_url,
+          courier_name: delivery.courier_name,
+          courier_phone: delivery.courier_phone,
+          pickup_address: delivery.pickup_address,
+          dropoff_address: delivery.dropoff_address,
+          error_message: delivery.error_message,
+          updated_at: delivery.updated_at,
+        }
+      : null,
+    delivery_status: delivery?.stuart_status || delivery?.status || null,
+    delivery_tracking_url: stuartTrackingUrl,
+    delivery_external_job_id: stuartId,
+    courier_name: delivery?.courier_name || null,
+    courier_phone: delivery?.courier_phone || null,
+  };
+};
 
 const BookingRepository = {
   generateBookingCode: (bookingDate) => {
@@ -30,17 +83,15 @@ const BookingRepository = {
     const statsQuery = `
       SELECT
         COUNT(*) AS total_bookings,
-        SUM(CASE WHEN b.status = 'PENDING' THEN 1 ELSE 0 END) AS pending_count,
-        SUM(CASE WHEN b.status = 'CONFIRMED' THEN 1 ELSE 0 END) AS confirmed_count,
-        SUM(CASE WHEN b.status = 'SEATED' THEN 1 ELSE 0 END) AS seated_count,
-        SUM(CASE WHEN b.status = 'COMPLETED' THEN 1 ELSE 0 END) AS completed_count,
-        SUM(CASE WHEN b.status = 'CANCELLED' THEN 1 ELSE 0 END) AS cancelled_count,
+        SUM(CASE WHEN b.status = 'WAITING_CONFIRMATION' THEN 1 ELSE 0 END) AS waiting_confirmation_count,
+        SUM(CASE WHEN b.status = 'CONFIRM' THEN 1 ELSE 0 END) AS confirm_count,
+        SUM(CASE WHEN b.status = 'CANCEL' THEN 1 ELSE 0 END) AS cancel_count,
         SUM(CASE WHEN b.booking_type = 'PARTY_EVENT' THEN 1 ELSE 0 END) AS party_event_count,
         SUM(CASE WHEN b.booking_type = 'DELIVERY' THEN 1 ELSE 0 END) AS delivery_count,
-        COALESCE(SUM(CASE WHEN b.status != 'CANCELLED' THEN (b.guest_adults + COALESCE(b.guest_children, 0)) ELSE 0 END), 0) AS total_guests,
+        COALESCE(SUM(CASE WHEN b.status != 'CANCEL' THEN (b.guest_adults + COALESCE(b.guest_children, 0)) ELSE 0 END), 0) AS total_guests,
         COALESCE(SUM(
           CASE 
-            WHEN b.status != 'CANCELLED' THEN
+            WHEN b.status != 'CANCEL' THEN
               CASE
                 WHEN b.estimated_budget IS NOT NULL AND b.estimated_budget > 0 THEN b.estimated_budget
                 ELSE COALESCE((SELECT SUM(bi.quantity * bi.unit_price) FROM booking_items bi WHERE bi.booking_id = b.id), 0)
@@ -58,7 +109,7 @@ const BookingRepository = {
       SELECT COALESCE(SUM(bi.quantity * bi.unit_price), 0) AS preorder_revenue
       FROM booking_items bi
       JOIN bookings b ON b.id = bi.booking_id
-      ${whereClause} AND b.status != 'CANCELLED'
+      ${whereClause} AND b.status != 'CANCEL'
     `;
     const preorderRow = db.prepare(preorderQuery).get(...params);
 
@@ -66,11 +117,12 @@ const BookingRepository = {
 
     return {
       total_bookings: row?.total_bookings || 0,
-      pending_count: row?.pending_count || 0,
-      confirmed_count: row?.confirmed_count || 0,
-      seated_count: row?.seated_count || 0,
-      completed_count: row?.completed_count || 0,
-      cancelled_count: row?.cancelled_count || 0,
+      waiting_confirmation_count: row?.waiting_confirmation_count || 0,
+      confirm_count: row?.confirm_count || 0,
+      cancel_count: row?.cancel_count || 0,
+      pending_count: row?.waiting_confirmation_count || 0,
+      confirmed_count: row?.confirm_count || 0,
+      cancelled_count: row?.cancel_count || 0,
       party_event_count: row?.party_event_count || 0,
       delivery_count: row?.delivery_count || 0,
       total_guests: row?.total_guests || 0,
@@ -157,7 +209,7 @@ const BookingRepository = {
 
     query += `
       ORDER BY 
-        CASE WHEN b.status = 'PENDING' THEN 0 WHEN b.status = 'CONFIRMED' THEN 1 WHEN b.status = 'SEATED' THEN 2 ELSE 3 END ASC,
+        CASE WHEN b.status = 'WAITING_CONFIRMATION' THEN 0 WHEN b.status = 'CONFIRM' THEN 1 ELSE 2 END ASC,
         b.booking_date DESC,
         b.booking_time ASC,
         b.id DESC
@@ -171,12 +223,12 @@ const BookingRepository = {
           ? 0
           : (Number(b.space_surcharge_fee) || 0) * (Number(b.rooms_requested) || 1);
 
-      return {
+      return attachDeliverySummary({
         ...b,
         total_guests: (Number(b.guest_adults) || 0) + (Number(b.guest_children) || 0),
         room_surcharge_total: roomSurchargeTotal,
         items: BookingRepository.getBookingItems(b.id),
-      };
+      });
     });
   },
 
@@ -203,12 +255,12 @@ const BookingRepository = {
         ? 0
         : (Number(booking.space_surcharge_fee) || 0) * (Number(booking.rooms_requested) || 1);
 
-    return {
+    return attachDeliverySummary({
       ...booking,
       total_guests: (Number(booking.guest_adults) || 0) + (Number(booking.guest_children) || 0),
       room_surcharge_total: roomSurchargeTotal,
       items: BookingRepository.getBookingItems(booking.id),
-    };
+    });
   },
 
   getByCode: (code) => {
@@ -277,12 +329,12 @@ const BookingRepository = {
           ? 0
           : (Number(b.space_surcharge_fee) || 0) * (Number(b.rooms_requested) || 1);
 
-      return {
+      return attachDeliverySummary({
         ...b,
         total_guests: (Number(b.guest_adults) || 0) + (Number(b.guest_children) || 0),
         room_surcharge_total: roomSurchargeTotal,
         items: BookingRepository.getBookingItems(b.id),
-      };
+      });
     });
   },
 
@@ -302,10 +354,11 @@ const BookingRepository = {
           customer_name, customer_phone, customer_email,
           booking_date, booking_time, duration_minutes,
           guest_adults, guest_children,
-          event_type, estimated_budget,
-          special_requests, status, admin_note, is_deleted,
+          event_type, estimated_budget, shipping_fee,
+          special_requests, status, payment_method, payment_status,
+          transport_type, stuart_id, stuart_tracking_url, admin_note, is_deleted,
           created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
       `);
 
       const spaceTypeId =
@@ -330,8 +383,16 @@ const BookingRepository = {
         payload.estimated_budget !== null && payload.estimated_budget !== undefined
           ? Number(payload.estimated_budget)
           : null,
+        payload.shipping_fee !== null && payload.shipping_fee !== undefined
+          ? Number(payload.shipping_fee)
+          : 0,
         payload.special_requests || null,
-        payload.status || 'PENDING',
+        payload.status || 'WAITING_CONFIRMATION',
+        payload.payment_method || 'AT_TABLE',
+        payload.payment_status || 'UNPAID',
+        payload.transport_type ?? null,
+        payload.stuart_id ?? null,
+        payload.stuart_tracking_url ?? null,
         payload.admin_note || null
       );
 
@@ -491,6 +552,29 @@ const BookingRepository = {
     });
 
     updateTx(data);
+    return BookingRepository.getById(id);
+  },
+
+  updateStuartInfo: (id, { stuart_id = null, stuart_tracking_url = null, transport_type = undefined } = {}) => {
+    const current = BookingRepository.getById(id);
+    if (!current) return null;
+
+    const nextTransportType = transport_type !== undefined ? transport_type : current.transport_type;
+
+    db.prepare(`
+      UPDATE bookings SET
+        stuart_id = COALESCE(?, stuart_id),
+        stuart_tracking_url = COALESCE(?, stuart_tracking_url),
+        transport_type = ?,
+        updated_at = CURRENT_TIMESTAMP
+      WHERE id = ? AND is_deleted = 0
+    `).run(
+      stuart_id ? String(stuart_id) : null,
+      stuart_tracking_url || null,
+      nextTransportType ?? null,
+      Number(id)
+    );
+
     return BookingRepository.getById(id);
   },
 

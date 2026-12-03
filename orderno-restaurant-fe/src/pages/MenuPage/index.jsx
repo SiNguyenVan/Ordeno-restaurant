@@ -132,7 +132,7 @@ export default function MenuPage() {
       } catch (err) {
         console.error('Error loading menu items:', err);
         if (isMounted) {
-          setApiError(err.message || 'Unable to connect to the menu server.');
+          setApiError(err.message || 'Nie udało się połączyć z serwerem menu.');
           setMenuItems([]);
         }
       } finally {
@@ -164,7 +164,7 @@ export default function MenuPage() {
     const finalPrice =
       dish.discount_price != null ? Number(dish.discount_price) : Number(dish.original_price);
     const originalPrice = dish.discount_price != null ? Number(dish.original_price) : null;
-    const unit = attrs.unit || (attrs.serving ? `Serving: ${attrs.serving}` : 'Standard portion');
+    const unit = attrs.unit || (attrs.serving ? `Porcja: ${attrs.serving}` : 'Standardowa porcja');
 
     return {
       id: dish.id,
@@ -204,33 +204,33 @@ export default function MenuPage() {
   const modeOptions = [
     {
       id: 'pre-order',
-      label: 'Pre-order for Reserved Table',
-      desc: 'Dishes served ready upon your arrival',
+      label: 'Zamówienie z wyprzedzeniem do stolika',
+      desc: 'Dania gotowe dokładnie w chwili Twojego przybycia',
       icon: CalendarCheck,
     },
     {
       id: 'delivery',
-      label: 'Haute Cuisine Delivery (Ship)',
-      desc: 'Thermal insulated & Japanese gel ice pack packaging',
+      label: 'Dostawa dań premium',
+      desc: 'Opakowania termiczne i japońskie wkłady chłodzące',
       icon: Truck,
     },
   ];
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 pb-28 sm:px-6">
+    <div className="mx-auto max-w-7xl px-4 py-10 pb-44 sm:px-6 sm:pb-28">
       {/* Header & Order Mode Selector */}
       <div className="rounded-3xl border border-[#d4af37]/25 bg-gradient-to-r from-[#19140f] via-[#211a12] to-[#19140f] p-6 sm:p-8">
         <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
           <div>
             <div className="inline-flex items-center gap-2 rounded-full bg-[#d4af37]/15 px-3 py-1 text-xs font-semibold text-[#d4af37]">
               <Sparkles className="h-3.5 w-3.5" />
-              Smart Digital E-Menu
+              Interaktywne e-Menu
             </div>
             <h1 className="mt-2 font-serif-luxury text-3xl font-bold text-white sm:text-4xl">
-              Ordeno Culinary Menu
+              Menu Kulinarne Ordeno
             </h1>
             <p className="mt-1.5 text-sm text-stone-300">
-              Select dishes and personalized cooking styles according to your preference — prepared fresh upon request.
+              Wybierz dania i preferowany sposób przygotowania według własnych upodobań — zawsze świeże, na życzenie.
             </p>
           </div>
 
@@ -279,7 +279,7 @@ export default function MenuPage() {
             className="flex items-center gap-1.5 rounded-full bg-rose-500/20 px-3 py-1 text-xs font-semibold text-rose-200 hover:bg-rose-500/30"
           >
             <RotateCcw className="h-3.5 w-3.5" />
-            <span>Retry</span>
+            <span>Spróbuj ponownie</span>
           </button>
         </div>
       )}
@@ -294,14 +294,14 @@ export default function MenuPage() {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search dishes: Sashimi, Wagyu Beef, Miso Hotpot, Sushi..."
+              placeholder="Szukaj dań: Sashimi, Wołowina Wagyu, Hotpot Miso, Sushi..."
               className="w-full rounded-2xl border border-white/10 bg-[#14110e] py-3.5 pr-10 pl-11 text-sm text-white placeholder-stone-500 focus:border-[#d4af37] focus:outline-none"
             />
             {searchQuery && (
               <button
                 onClick={() => setSearchQuery('')}
                 className="absolute top-1/2 right-3.5 -translate-y-1/2 text-stone-400 hover:text-white"
-                title="Clear search"
+                title="Wyczyść wyszukiwanie"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -319,26 +319,26 @@ export default function MenuPage() {
               }`}
             >
               <Flame className="h-4 w-4 text-rose-400" />
-              <span>Special Offers</span>
+              <span>Oferty specjalne</span>
             </button>
 
             {/* Sort selector */}
             <div className="flex items-center gap-2 rounded-2xl border border-white/10 bg-[#14110e] px-4 py-2.5">
               <SlidersHorizontal className="h-4 w-4 text-[#d4af37]" />
-              <span className="text-xs text-stone-400">Sort:</span>
+              <span className="text-xs text-stone-400">Sortuj:</span>
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value)}
                 className="bg-transparent text-xs font-semibold text-white focus:outline-none"
               >
                 <option value="popular" className="bg-[#14110e]">
-                  Featured
+                  Polecane
                 </option>
                 <option value="price_asc" className="bg-[#14110e]">
-                  Price: Low to High
+                  Cena: od najniższej
                 </option>
                 <option value="price_desc" className="bg-[#14110e]">
-                  Price: High to Low
+                  Cena: od najwyższej
                 </option>
               </select>
             </div>
@@ -356,7 +356,7 @@ export default function MenuPage() {
                 : 'border border-white/10 bg-[#14110e] text-stone-300 hover:border-[#d4af37]/40 hover:text-white'
             }`}
           >
-            <span>All Dishes</span>
+            <span>Wszystkie dania</span>
             <span
               className={`rounded-full px-2 py-0.5 text-[10px] ${
                 selectedCategory === 'all'
@@ -407,17 +407,17 @@ export default function MenuPage() {
       ) : menuItems.length === 0 ? (
         <div className="mt-12 rounded-3xl border border-white/10 bg-[#14110e] p-12 text-center">
           <p className="font-serif-luxury text-2xl font-semibold text-white">
-            No matching dishes found
+            Nie znaleziono pasujących dań
           </p>
           <p className="mt-2 text-sm text-stone-400">
-            Please try searching with another keyword or clear filters to view the full menu.
+            Spróbuj wyszukać inne hasło lub wyczyść filtry, aby zobaczyć pełne menu.
           </p>
           <button
             onClick={handleResetFilters}
             className="mt-5 inline-flex items-center gap-2 rounded-full bg-[#d4af37] px-6 py-2.5 text-xs font-bold text-[#0c0a09] transition hover:bg-[#e5c349]"
           >
             <RotateCcw className="h-3.5 w-3.5" />
-            <span>Reset all filters</span>
+            <span>Resetuj wszystkie filtry</span>
           </button>
         </div>
       ) : (
@@ -430,7 +430,7 @@ export default function MenuPage() {
                 dish.discount_price != null ? dish.discount_price : dish.original_price;
               const hasDiscount =
                 dish.discount_price != null && dish.discount_price < dish.original_price;
-              const unit = attrs.unit || (attrs.serving ? `Serving: ${attrs.serving}` : 'Portion');
+              const unit = attrs.unit || (attrs.serving ? `Porcja: ${attrs.serving}` : 'Porcja');
 
               return (
                 <div
@@ -441,10 +441,7 @@ export default function MenuPage() {
                   <div>
                     <div className="relative h-52 overflow-hidden">
                       <img
-                        src={
-                          dish.image_url ||
-                          'https://images.unsplash.com/photo-1579871494447-9811cf80d66c?auto=format&fit=crop&w=600&q=80'
-                        }
+                        src={dish.image_url}
                         alt={dish.name}
                         decoding="async"
                         className="h-full w-full object-cover transition-transform duration-300 will-change-transform group-hover:scale-105"
@@ -454,12 +451,12 @@ export default function MenuPage() {
                       <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
                         {dish.is_best_seller === 1 && (
                           <span className="rounded-full bg-[#d4af37] px-2.5 py-1 text-[10px] font-bold text-[#0c0a09] shadow">
-                            Best Seller
+                            Bestseller
                           </span>
                         )}
                         {(dish.is_on_promo === 1 || hasDiscount) && (
                           <span className="rounded-full bg-[#e11d48] px-2.5 py-1 text-[10px] font-bold text-white shadow">
-                            {dish.discount_percent ? `-${dish.discount_percent}%` : 'Special Offer'}
+                            {dish.discount_percent ? `-${dish.discount_percent}%` : 'Promocja'}
                           </span>
                         )}
                       </div>
@@ -488,14 +485,14 @@ export default function MenuPage() {
 
                       {attrs.origin && (
                         <div className="mt-2 text-[11px] text-stone-400">
-                          <span>Origin: </span>
+                          <span>Pochodzenie: </span>
                           <span className="text-stone-300">{attrs.origin}</span>
                         </div>
                       )}
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between border-t border-white/10 bg-black/20 px-5 py-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 bg-black/20 px-4 py-4 sm:px-5">
                     <div>
                       <div className="text-base font-bold text-[#d4af37]">
                         {formatVND(price)}
@@ -507,7 +504,7 @@ export default function MenuPage() {
                       )}
                     </div>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex shrink-0 items-center gap-2">
                       <button
                         type="button"
                         onClick={(e) => {
@@ -516,7 +513,7 @@ export default function MenuPage() {
                         }}
                         className="rounded-full border border-white/15 px-3 py-2 text-xs font-medium text-stone-300 transition hover:border-[#d4af37] hover:text-white"
                       >
-                        Details
+                        Szczegóły
                       </button>
                       <button
                         type="button"
@@ -533,12 +530,12 @@ export default function MenuPage() {
                         {isAdded ? (
                           <>
                             <Check className="h-3.5 w-3.5" />
-                            <span>Added</span>
+                            <span>Dodano</span>
                           </>
                         ) : (
                           <>
                             <Plus className="h-3.5 w-3.5" />
-                            <span>Add</span>
+                            <span>Dodaj</span>
                           </>
                         )}
                       </button>
@@ -553,7 +550,7 @@ export default function MenuPage() {
           {pagination.total > 0 && (
             <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-white/10 pt-6 sm:flex-row">
               <div className="text-xs text-stone-400">
-                Showing{' '}
+                Wyświetlanie{' '}
                 <span className="font-semibold text-stone-200">
                   {(currentPage - 1) * 12 + 1}
                 </span>{' '}
@@ -561,11 +558,11 @@ export default function MenuPage() {
                 <span className="font-semibold text-stone-200">
                   {Math.min(currentPage * 12, pagination.total)}
                 </span>{' '}
-                of <span className="font-bold text-[#d4af37]">{pagination.total}</span> dishes
+                z <span className="font-bold text-[#d4af37]">{pagination.total}</span> dań
               </div>
 
               {pagination.totalPages > 1 && (
-                <div className="flex items-center gap-1.5">
+                <div className="flex flex-wrap items-center justify-center gap-1.5">
                   <button
                     onClick={() => {
                       if (currentPage > 1) {
@@ -575,7 +572,7 @@ export default function MenuPage() {
                     }}
                     disabled={currentPage <= 1}
                     className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-[#14110e] text-stone-300 transition hover:border-[#d4af37]/40 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
-                    title="Previous page"
+                    title="Poprzednia strona"
                   >
                     <ChevronLeft className="h-4 w-4" />
                   </button>
@@ -609,7 +606,7 @@ export default function MenuPage() {
                     }}
                     disabled={currentPage >= pagination.totalPages}
                     className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-[#14110e] text-stone-300 transition hover:border-[#d4af37]/40 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
-                    title="Next page"
+                    title="Następna strona"
                   >
                     <ChevronRight className="h-4 w-4" />
                   </button>
@@ -632,26 +629,26 @@ export default function MenuPage() {
               </div>
               <div>
                 <div className="text-xs text-stone-400">
-                  Selected Order ({cartCount} items)
+                  Wybrane zamówienie (poz.: {cartCount})
                 </div>
                 <div className="font-serif-luxury text-xl font-bold text-[#d4af37]">
-                  Subtotal: {formatVND(cartTotal)}
+                  Suma częściowa: {formatVND(cartTotal)}
                 </div>
               </div>
             </div>
 
-            <div className="flex w-full items-center gap-3 sm:w-auto">
+            <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center sm:gap-3">
               <Link
                 to="/dat-ban"
                 className="flex-1 rounded-full border border-[#d4af37]/40 bg-white/5 px-4 py-2.5 text-center text-xs font-semibold text-stone-200 transition hover:border-[#d4af37] sm:flex-initial"
               >
-                Book Table with These Dishes
+                Zarezerwuj stolik z tymi daniami
               </Link>
               <Link
                 to="/gio-hang"
                 className="flex flex-1 items-center justify-center gap-2 rounded-full bg-[#d4af37] px-6 py-2.5 text-xs font-bold text-[#0c0a09] shadow-lg shadow-[#d4af37]/20 transition hover:bg-[#e5c349] sm:flex-initial"
               >
-                <span>View Cart & Checkout</span>
+                <span>Koszyk i podsumowanie</span>
                 <ArrowRight className="h-4 w-4" />
               </Link>
             </div>

@@ -102,7 +102,7 @@ export default function AdminSpacePage() {
       setSpaceTypes(list);
     } catch (err) {
       console.error('Failed to load space types:', err);
-      showToast(err.message || 'Failed to load dining spaces', 'error');
+      showToast(err.message || 'Nie udało się wczytać stref restauracji', 'error');
     } finally {
       setLoading(false);
     }
@@ -164,10 +164,10 @@ export default function AdminSpacePage() {
 
       if (editingSpace) {
         await spaceTypeAPI.update(editingSpace.id, payload);
-        showToast(`Dining space "${payload.name}" updated successfully!`, 'success');
+        showToast(`Strefa „${payload.name}” została pomyślnie zaktualizowana!`, 'success');
       } else {
         await spaceTypeAPI.create(payload);
-        showToast(`Dining space "${payload.name}" created successfully!`, 'success');
+        showToast(`Strefa „${payload.name}” została pomyślnie utworzona!`, 'success');
       }
 
       setModalOpen(false);
@@ -175,7 +175,7 @@ export default function AdminSpacePage() {
       fetchStats();
     } catch (err) {
       console.error('Error saving dining space:', err);
-      setModalError(err.message || 'Failed to save dining space');
+      setModalError(err.message || 'Nie udało się zapisać strefy restauracji');
     }
   };
 
@@ -188,12 +188,12 @@ export default function AdminSpacePage() {
         prev.map((item) => (item.id === space.id ? { ...item, is_active: nextStatus } : item))
       );
       showToast(
-        `"${space.name}" marked as ${nextStatus ? 'Available' : 'Unavailable'}`,
+        `Strefa „${space.name}” oznaczona jako ${nextStatus ? 'Dostępna' : 'Niedostępna'}`,
         'success'
       );
       fetchStats();
     } catch (err) {
-      showToast(err.message || 'Could not update space status', 'error');
+      showToast(err.message || 'Nie udało się zaktualizować statusu strefy', 'error');
     } finally {
       setTogglingId(null);
     }
@@ -204,12 +204,12 @@ export default function AdminSpacePage() {
     setDeleting(true);
     try {
       await spaceTypeAPI.delete(deleteConfirmSpace.id);
-      showToast(`Dining space "${deleteConfirmSpace.name}" has been deleted.`, 'success');
+      showToast(`Strefa „${deleteConfirmSpace.name}” została usunięta.`, 'success');
       setDeleteConfirmSpace(null);
       fetchSpaces();
       fetchStats();
     } catch (err) {
-      showToast(err.message || 'Failed to delete dining space', 'error');
+      showToast(err.message || 'Nie udało się usunąć strefy restauracji', 'error');
     } finally {
       setDeleting(false);
     }
@@ -220,7 +220,7 @@ export default function AdminSpacePage() {
       {/* Toast Notification */}
       {toast && (
         <div
-          className={`fixed bottom-6 right-6 z-50 flex items-center gap-3 px-5 py-3.5 rounded-xl shadow-2xl border text-sm font-medium transition-all ${
+          className={`fixed bottom-6 left-4 right-4 sm:left-auto sm:right-6 sm:max-w-md z-50 flex items-center gap-3 px-5 py-3.5 rounded-xl shadow-2xl border text-sm font-medium transition-all ${
             toast.type === 'error'
               ? 'bg-rose-950/90 text-rose-200 border-rose-800 backdrop-blur-md'
               : 'bg-emerald-950/90 text-emerald-200 border-emerald-800 backdrop-blur-md'
@@ -243,14 +243,14 @@ export default function AdminSpacePage() {
               <Compass className="w-5 h-5" />
             </span>
             <span className="text-xs font-semibold uppercase tracking-wider text-amber-500/90">
-              Architecture & Seating Allocation
+              Architektura i układ miejsc
             </span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-serif tracking-tight text-zinc-100">
-            Rooms & Dining Spaces
+            Sale i strefy restauracji
           </h1>
           <p className="text-sm text-zinc-400 mt-1">
-            Configure dining room categories, private VIP suites, garden pavilions, seating capacities, and surcharge fees.
+            Konfiguruj kategorie sal, prywatne apartamenty VIP, pawilony ogrodowe, limity miejsc i opłaty dodatkowe.
           </p>
         </div>
 
@@ -261,7 +261,7 @@ export default function AdminSpacePage() {
               fetchSpaces();
             }}
             className="p-2.5 rounded-xl border border-zinc-800 text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/60 transition-colors"
-            title="Refresh spaces"
+            title="Odśwież strefy"
           >
             <RotateCw className="w-4 h-4" />
           </button>
@@ -271,7 +271,7 @@ export default function AdminSpacePage() {
             className="flex items-center gap-2 px-4 py-2.5 bg-amber-500 hover:bg-amber-600 text-zinc-950 font-medium rounded-xl text-sm transition-all shadow-lg shadow-amber-500/20 active:scale-[0.98]"
           >
             <Plus className="w-4 h-4" />
-            <span>Add Space Type</span>
+            <span>Dodaj typ strefy</span>
           </button>
         </div>
       </div>
@@ -281,7 +281,7 @@ export default function AdminSpacePage() {
         <div className="bg-zinc-900/60 border border-zinc-800/80 rounded-2xl p-4 sm:p-5 backdrop-blur-sm">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium uppercase tracking-wider text-zinc-400">
-              Space Categories
+              Kategorie stref
             </span>
             <Compass className="w-4 h-4 text-amber-400" />
           </div>
@@ -289,47 +289,47 @@ export default function AdminSpacePage() {
             {stats ? stats.total_space_types : '—'}
           </div>
           <p className="text-xs text-zinc-500 mt-1">
-            {stats ? `${stats.active_space_types || 0} active space types` : 'Configured zones'}
+            {stats ? `${stats.active_space_types || 0} aktywnych typów stref` : 'Skonfigurowane strefy'}
           </p>
         </div>
 
         <div className="bg-zinc-900/60 border border-zinc-800/80 rounded-2xl p-4 sm:p-5 backdrop-blur-sm">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium uppercase tracking-wider text-zinc-400">
-              Total Room / Table Units
+              Łączna liczba sal / stolików
             </span>
             <Layers className="w-4 h-4 text-sky-400" />
           </div>
           <div className="text-2xl sm:text-3xl font-serif text-sky-400 mt-2 font-semibold">
-            {stats ? `${stats.total_room_units} Units` : '—'}
+            {stats ? `${stats.total_room_units} szt.` : '—'}
           </div>
-          <p className="text-xs text-zinc-500 mt-1">Available physical rooms & zones</p>
+          <p className="text-xs text-zinc-500 mt-1">Dostępne sale i strefy</p>
         </div>
 
         <div className="bg-zinc-900/60 border border-zinc-800/80 rounded-2xl p-4 sm:p-5 backdrop-blur-sm">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium uppercase tracking-wider text-zinc-400">
-              Max Restaurant Capacity
+              Maks. pojemność restauracji
             </span>
             <Users className="w-4 h-4 text-emerald-400" />
           </div>
           <div className="text-2xl sm:text-3xl font-serif text-emerald-400 mt-2 font-semibold">
-            {stats ? `${stats.max_capacity} Guests` : '—'}
+            {stats ? `${stats.max_capacity} gości` : '—'}
           </div>
-          <p className="text-xs text-zinc-500 mt-1">Combined peak guest capacity</p>
+          <p className="text-xs text-zinc-500 mt-1">Łączna maksymalna liczba gości</p>
         </div>
 
         <div className="bg-zinc-900/60 border border-zinc-800/80 rounded-2xl p-4 sm:p-5 backdrop-blur-sm">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium uppercase tracking-wider text-zinc-400">
-              Avg. VIP Surcharge
+              Śr. dopłata VIP
             </span>
             <DollarSign className="w-4 h-4 text-purple-400" />
           </div>
           <div className="text-2xl sm:text-3xl font-serif text-purple-400 mt-2 font-semibold">
             {stats ? formatVND(stats.avg_surcharge || 0) : '—'}
           </div>
-          <p className="text-xs text-zinc-500 mt-1">Across private suites & halls</p>
+          <p className="text-xs text-zinc-500 mt-1">W salach prywatnych i bankietowych</p>
         </div>
       </div>
 
@@ -341,7 +341,7 @@ export default function AdminSpacePage() {
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search space name, code (STANDARD, VIP, GARDEN...), description..."
+            placeholder="Szukaj po nazwie strefy, kodzie (STANDARD, VIP, GARDEN...) lub opisie..."
             className="w-full pl-10 pr-4 py-2 bg-zinc-800/60 border border-zinc-700/60 rounded-xl text-sm text-zinc-200 placeholder-zinc-500 focus:outline-none focus:border-amber-500/60 transition-colors"
           />
         </div>
@@ -351,9 +351,9 @@ export default function AdminSpacePage() {
           onChange={(e) => setSelectedStatus(e.target.value)}
           className="bg-zinc-800/60 border border-zinc-700/60 text-zinc-300 rounded-xl text-sm px-3.5 py-2 focus:outline-none focus:border-amber-500/60 transition-colors"
         >
-          <option value="ALL">All Statuses</option>
-          <option value="1">Available (Active)</option>
-          <option value="0">Unavailable (Paused)</option>
+          <option value="ALL">Wszystkie statusy</option>
+          <option value="1">Dostępne (Aktywne)</option>
+          <option value="0">Niedostępne (Wstrzymane)</option>
         </select>
       </div>
 
@@ -361,22 +361,22 @@ export default function AdminSpacePage() {
       {loading ? (
         <div className="min-h-[300px] flex flex-col items-center justify-center gap-3">
           <Loader2 className="w-8 h-8 text-amber-500 animate-spin" />
-          <p className="text-sm text-zinc-400">Loading dining spaces...</p>
+          <p className="text-sm text-zinc-400">Wczytywanie stref restauracji...</p>
         </div>
       ) : spaceTypes.length === 0 ? (
         <div className="min-h-[280px] border border-dashed border-zinc-800 rounded-2xl flex flex-col items-center justify-center p-8 text-center bg-zinc-900/30">
           <Compass className="w-12 h-12 text-zinc-600 mb-3" />
-          <h3 className="text-lg font-serif text-zinc-300">No Dining Spaces Found</h3>
+          <h3 className="text-lg font-serif text-zinc-300">Nie znaleziono stref restauracji</h3>
           <p className="text-sm text-zinc-500 max-w-sm mt-1 mb-5">
             {search || selectedStatus !== 'ALL'
-              ? 'No dining spaces match your search criteria.'
-              : 'Configure your first dining space or VIP room category.'}
+              ? 'Żadna strefa nie spełnia podanych kryteriów wyszukiwania.'
+              : 'Skonfiguruj pierwszą strefę restauracji lub kategorię sali VIP.'}
           </p>
           <button
             onClick={handleOpenAddModal}
             className="px-4 py-2 bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 border border-amber-500/30 rounded-xl text-sm font-medium transition-colors"
           >
-            + Add Space Type
+            + Dodaj typ strefy
           </button>
         </div>
       ) : (
@@ -405,16 +405,16 @@ export default function AdminSpacePage() {
                   )}
                   <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/30 to-transparent" />
 
-                  <div className="absolute top-3 left-3 flex items-center gap-2">
-                    <span className="px-2.5 py-1 rounded-lg bg-zinc-950/80 backdrop-blur-md border border-amber-500/30 text-amber-400 font-mono text-xs font-semibold">
-                      {space.code}
-                    </span>
-                    <span className="px-2.5 py-1 rounded-lg bg-zinc-950/80 backdrop-blur-md border border-zinc-700 text-zinc-300 text-xs font-mono">
-                      Order #{space.sort_order ?? 0}
-                    </span>
-                  </div>
+                  <div className="absolute top-3 inset-x-3 flex flex-wrap items-start justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="px-2.5 py-1 rounded-lg bg-zinc-950/80 backdrop-blur-md border border-amber-500/30 text-amber-400 font-mono text-xs font-semibold">
+                        {space.code}
+                      </span>
+                      <span className="px-2.5 py-1 rounded-lg bg-zinc-950/80 backdrop-blur-md border border-zinc-700 text-zinc-300 text-xs font-mono">
+                        Kolejność #{space.sort_order ?? 0}
+                      </span>
+                    </div>
 
-                  <div className="absolute top-3 right-3">
                     <button
                       onClick={() => handleToggleStatus(space)}
                       disabled={togglingId === space.id}
@@ -431,7 +431,7 @@ export default function AdminSpacePage() {
                       ) : (
                         <XCircle className="w-3.5 h-3.5 text-zinc-500" />
                       )}
-                      <span>{isActive ? 'Available' : 'Paused'}</span>
+                      <span>{isActive ? 'Dostępna' : 'Wstrzymana'}</span>
                     </button>
                   </div>
 
@@ -445,49 +445,49 @@ export default function AdminSpacePage() {
                 {/* Body Content */}
                 <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
                   <p className="text-xs text-zinc-400 line-clamp-2 min-h-[32px]">
-                    {space.description || 'No description provided for this dining space.'}
+                    {space.description || 'Brak opisu dla tej strefy restauracji.'}
                   </p>
 
                   {/* Metrics Grid */}
-                  <div className="grid grid-cols-3 gap-2.5 bg-zinc-950/60 border border-zinc-800/80 rounded-xl p-3 text-center">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 bg-zinc-950/60 border border-zinc-800/80 rounded-xl p-3 text-center">
                     <div>
                       <div className="text-[10px] uppercase tracking-wider text-zinc-500">
-                        Room Units
+                        Liczba jednostek
                       </div>
                       <div className="text-sm font-mono font-semibold text-sky-400 mt-0.5">
-                        {space.total_quantity} Rooms
+                        {space.total_quantity} sal
                       </div>
                     </div>
 
-                    <div className="border-x border-zinc-800/80 px-2">
+                    <div className="border-y py-2 sm:border-y-0 sm:border-x sm:py-0 sm:px-2 border-zinc-800/80">
                       <div className="text-[10px] uppercase tracking-wider text-zinc-500">
-                        Capacity / Unit
+                        Pojemność / jedn.
                       </div>
                       <div className="text-sm font-mono font-semibold text-emerald-400 mt-0.5">
-                        {space.min_capacity}–{space.max_capacity} Pax
+                        {space.min_capacity}–{space.max_capacity} os.
                       </div>
                     </div>
 
                     <div>
                       <div className="text-[10px] uppercase tracking-wider text-zinc-500">
-                        Surcharge Fee
+                        Opłata dodatkowa
                       </div>
                       <div className="text-sm font-mono font-semibold text-amber-400 mt-0.5">
-                        {space.surcharge_fee > 0 ? formatVND(space.surcharge_fee) : 'Free'}
+                        {space.surcharge_fee > 0 ? formatVND(space.surcharge_fee) : 'Bezpłatnie'}
                       </div>
                     </div>
                   </div>
 
                   {/* Card Footer */}
-                  <div className="flex items-center justify-between pt-2 border-t border-zinc-800/70">
+                  <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-zinc-800/70">
                     <div className="flex items-center gap-3 text-xs text-zinc-400">
                       <span className="inline-flex items-center gap-1">
                         <Users className="w-3.5 h-3.5 text-zinc-500" />
-                        <span>Max {totalZoneCapacity} guests</span>
+                        <span>Maks. {totalZoneCapacity} gości</span>
                       </span>
                       <span className="inline-flex items-center gap-1 text-amber-400/90">
                         <CalendarCheck className="w-3.5 h-3.5" />
-                        <span>{space.bookings_count || 0} bookings</span>
+                        <span>{space.bookings_count || 0} rezerwacji</span>
                       </span>
                     </div>
 
@@ -497,12 +497,12 @@ export default function AdminSpacePage() {
                         className="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-medium flex items-center gap-1.5 transition-colors"
                       >
                         <Edit2 className="w-3.5 h-3.5" />
-                        <span>Edit</span>
+                        <span>Edytuj</span>
                       </button>
                       <button
                         onClick={() => setDeleteConfirmSpace(space)}
                         className="p-1.5 rounded-lg text-zinc-500 hover:text-rose-400 hover:bg-rose-950/30 transition-colors"
-                        title="Delete Space Type"
+                        title="Usuń typ strefy"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -529,10 +529,10 @@ export default function AdminSpacePage() {
             <div className="shrink-0 flex items-center justify-between px-6 py-4 border-b border-zinc-800 bg-zinc-900">
               <div>
                 <h3 className="text-xl font-serif font-semibold text-zinc-100">
-                  {editingSpace ? `Edit Dining Space (${editingSpace.code})` : 'Create New Dining Space'}
+                  {editingSpace ? `Edytuj strefę (${editingSpace.code})` : 'Utwórz nową strefę restauracji'}
                 </h3>
                 <p className="text-xs text-zinc-400 mt-1">
-                  Configure room code, display name, unit count, guest capacity, and surcharge fee.
+                  Skonfiguruj kod strefy, nazwę wyświetlaną, liczbę jednostek, pojemność i opłatę dodatkową.
                 </p>
               </div>
               <button
@@ -541,7 +541,7 @@ export default function AdminSpacePage() {
                 className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-zinc-300 hover:text-white bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 rounded-xl transition-colors"
               >
                 <X className="w-4 h-4" />
-                <span>Close</span>
+                <span>Zamknij</span>
               </button>
             </div>
 
@@ -562,12 +562,12 @@ export default function AdminSpacePage() {
                   {/* Code */}
                   <div>
                     <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
-                      Space Code <span className="text-amber-500">*</span>
+                      Kod strefy <span className="text-amber-500">*</span>
                     </label>
                     <input
                       type="text"
                       {...register('code')}
-                      placeholder="e.g. VIP, GARDEN"
+                      placeholder="np. VIP, GARDEN"
                       className="w-full px-3.5 py-2.5 bg-zinc-800/60 border border-zinc-700/60 rounded-xl text-sm text-zinc-100 font-mono uppercase focus:outline-none focus:border-amber-500"
                     />
                     {errors.code && (
@@ -578,12 +578,12 @@ export default function AdminSpacePage() {
                   {/* Name */}
                   <div className="sm:col-span-2">
                     <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
-                      Dining Space Name <span className="text-amber-500">*</span>
+                      Nazwa strefy restauracji <span className="text-amber-500">*</span>
                     </label>
                     <input
                       type="text"
                       {...register('name')}
-                      placeholder="e.g. Phòng VIP Sakura Riêng Tư"
+                      placeholder="np. Prywatna Sala VIP Sakura"
                       className="w-full px-3.5 py-2.5 bg-zinc-800/60 border border-zinc-700/60 rounded-xl text-sm text-zinc-100 focus:outline-none focus:border-amber-500"
                     />
                     {errors.name && (
@@ -594,7 +594,7 @@ export default function AdminSpacePage() {
                   {/* Total Quantity */}
                   <div>
                     <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
-                      Total Room Units <span className="text-amber-500">*</span>
+                      Liczba sal / jednostek <span className="text-amber-500">*</span>
                     </label>
                     <input
                       type="number"
@@ -610,7 +610,7 @@ export default function AdminSpacePage() {
                   {/* Min Capacity */}
                   <div>
                     <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
-                      Min Guests / Unit
+                      Min. gości / jednostkę
                     </label>
                     <input
                       type="number"
@@ -626,7 +626,7 @@ export default function AdminSpacePage() {
                   {/* Max Capacity */}
                   <div>
                     <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
-                      Max Guests / Unit <span className="text-amber-500">*</span>
+                      Maks. gości / jednostkę <span className="text-amber-500">*</span>
                     </label>
                     <input
                       type="number"
@@ -642,11 +642,11 @@ export default function AdminSpacePage() {
                   {/* Surcharge Fee */}
                   <div className="sm:col-span-2">
                     <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
-                      Room Surcharge Fee (VND)
+                      Opłata dodatkowa za salę (PLN)
                     </label>
                     <input
                       type="number"
-                      step="50000"
+                      step="any"
                       min="0"
                       {...register('surcharge_fee')}
                       placeholder="0"
@@ -660,7 +660,7 @@ export default function AdminSpacePage() {
                   {/* Sort Order */}
                   <div>
                     <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
-                      Display Order
+                      Kolejność wyświetlania
                     </label>
                     <input
                       type="number"
@@ -672,7 +672,7 @@ export default function AdminSpacePage() {
                   {/* Image URL */}
                   <div className="sm:col-span-3">
                     <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
-                      Space Image URL
+                      Adres URL zdjęcia strefy
                     </label>
                     <input
                       type="text"
@@ -687,7 +687,7 @@ export default function AdminSpacePage() {
                       <div className="mt-2 h-28 w-full rounded-xl overflow-hidden border border-zinc-800 bg-zinc-950">
                         <img
                           src={watchedImage}
-                          alt="Preview"
+                          alt="Podgląd"
                           className="w-full h-full object-cover"
                         />
                       </div>
@@ -697,28 +697,30 @@ export default function AdminSpacePage() {
                   {/* Description */}
                   <div className="sm:col-span-3">
                     <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
-                      Description & Ambience Highlights
+                      Opis i charakterystyka atmosfery
                     </label>
                     <textarea
                       rows={2}
                       {...register('description')}
-                      placeholder="Describe the atmosphere, privacy level, and recommended occasions..."
+                      placeholder="Opisz atmosferę, poziom prywatności i polecane okazje..."
                       className="w-full px-3.5 py-2.5 bg-zinc-800/60 border border-zinc-700/60 rounded-xl text-sm text-zinc-100 focus:outline-none focus:border-amber-500"
                     />
                   </div>
 
-                  {/* Active Checkbox */}
-                  <div className="sm:col-span-3 flex items-center gap-2.5 pt-1">
-                    <input
-                      type="checkbox"
-                      id="space_is_active"
-                      {...register('is_active')}
-                      className="w-4 h-4 rounded border-zinc-700 bg-zinc-800 text-amber-500 focus:ring-amber-500"
-                    />
-                    <label htmlFor="space_is_active" className="text-sm text-zinc-300 cursor-pointer">
-                      Available for customer online reservations
-                    </label>
-                  </div>
+                  {/* Active Checkbox (Edit only) */}
+                  {editingSpace && (
+                    <div className="sm:col-span-3 flex items-center gap-2.5 pt-1">
+                      <input
+                        type="checkbox"
+                        id="space_is_active"
+                        {...register('is_active')}
+                        className="w-4 h-4 rounded border-zinc-700 bg-zinc-800 text-amber-500 focus:ring-amber-500"
+                      />
+                      <label htmlFor="space_is_active" className="text-sm text-zinc-300 cursor-pointer">
+                        Dostępna do rezerwacji online przez gości
+                      </label>
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -729,7 +731,7 @@ export default function AdminSpacePage() {
                   onClick={() => setModalOpen(false)}
                   className="px-4 py-2.5 rounded-xl border border-zinc-700 text-zinc-300 text-sm font-medium hover:bg-zinc-800 transition-colors"
                 >
-                  Cancel
+                  Anuluj
                 </button>
                 <button
                   type="submit"
@@ -737,7 +739,7 @@ export default function AdminSpacePage() {
                   className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-zinc-950 text-sm font-semibold transition-all shadow-lg shadow-amber-500/20 disabled:opacity-50"
                 >
                   {isSubmitting && <Loader2 className="w-4 h-4 animate-spin" />}
-                  <span>{editingSpace ? 'Save Changes' : 'Create Space Type'}</span>
+                  <span>{editingSpace ? 'Zapisz zmiany' : 'Utwórz typ strefy'}</span>
                 </button>
               </div>
             </form>
@@ -754,15 +756,15 @@ export default function AdminSpacePage() {
             </div>
 
             <h3 className="text-xl font-serif font-semibold text-zinc-100">
-              Delete Dining Space?
+              Usunąć strefę restauracji?
             </h3>
             <p className="text-sm text-zinc-400 mt-2">
-              Are you sure you want to delete{' '}
+              Czy na pewno chcesz usunąć strefę{' '}
               <span className="text-amber-400 font-semibold">{deleteConfirmSpace.name}</span> (
               <span className="font-mono text-xs">{deleteConfirmSpace.code}</span>)?
             </p>
             <p className="text-xs text-zinc-500 mt-2">
-              This action uses soft-deletion (`is_deleted = 1`) so historical reservations remain intact.
+              Ta operacja archiwizuje strefę (miękkie usunięcie), dzięki czemu historyczne rezerwacje pozostają nienaruszone.
             </p>
 
             <div className="flex items-center justify-end gap-3 mt-6">
@@ -771,7 +773,7 @@ export default function AdminSpacePage() {
                 onClick={() => setDeleteConfirmSpace(null)}
                 className="px-4 py-2.5 rounded-xl border border-zinc-700 text-zinc-300 text-sm font-medium hover:bg-zinc-800 transition-colors"
               >
-                Cancel
+                Anuluj
               </button>
               <button
                 type="button"
@@ -780,7 +782,7 @@ export default function AdminSpacePage() {
                 className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold transition-all shadow-lg shadow-rose-600/20 disabled:opacity-50"
               >
                 {deleting && <Loader2 className="w-4 h-4 animate-spin" />}
-                <span>Confirm Delete</span>
+                <span>Potwierdź usunięcie</span>
               </button>
             </div>
           </div>

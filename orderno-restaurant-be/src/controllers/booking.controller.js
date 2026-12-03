@@ -74,7 +74,10 @@ const BookingController = {
 
   createBooking: async (req, res, next) => {
     try {
-      const created = await BookingService.createBooking(req.body);
+      const payload = req.user
+        ? req.body
+        : { ...req.body, status: 'WAITING_CONFIRMATION' };
+      const created = await BookingService.createBooking(payload);
       res.status(201).json({
         success: true,
         message: 'Reservation created successfully',

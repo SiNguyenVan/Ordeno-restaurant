@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
-export const VN_PHONE_REGEX = /^(0[3|5|7|8|9])[0-9]{8}$/;
+export const PHONE_REGEX = /^[0-9+\s\-().]{8,20}$/;
+export const VN_PHONE_REGEX = PHONE_REGEX;
 export const USERNAME_REGEX = /^[a-zA-Z0-9_]{3,30}$/;
 
 export const STAFF_ROLES = [
@@ -12,32 +13,33 @@ export const STAFF_ROLES = [
   'CASHIER',
 ];
 
-export const STAFF_STATUSES = ['ACTIVE', 'INACTIVE'];
+export const STAFF_STATUSES = ['ACTIVE', 'INACTIVE', 'SUSPENDED'];
 
 export const staffFormSchema = z
   .object({
     full_name: z
       .string()
       .trim()
-      .min(2, 'Full name must be at least 2 characters')
-      .max(100, 'Full name must not exceed 100 characters'),
+      .min(2, 'Imię i nazwisko musi mieć co najmniej 2 znaki')
+      .max(100, 'Imię i nazwisko nie może przekraczać 100 znaków'),
     username: z.string().trim().optional(),
     email: z
       .string()
       .trim()
-      .min(1, 'Please enter an email address')
-      .email('Invalid email address format'),
+      .min(1, 'Proszę podać adres e-mail')
+      .email('Nieprawidłowy format adresu e-mail'),
     phone: z
       .string()
       .trim()
       .optional()
+      .nullable()
       .refine(
-        (val) => !val || VN_PHONE_REGEX.test(val),
-        'Invalid phone number (must be a 10-digit Vietnamese number starting with 03, 05, 07, 08, 09)'
+        (val) => !val || PHONE_REGEX.test(val),
+        'Numer telefonu musi zawierać od 8 do 20 znaków (cyfry, +, spacje, myślniki)'
       ),
     password: z.string().optional(),
     role: z.enum(STAFF_ROLES, {
-      errorMap: () => ({ message: 'Please select a role' }),
+      errorMap: () => ({ message: 'Proszę wybrać rolę' }),
     }),
     salary: z
       .union([z.string(), z.number()])
@@ -47,10 +49,10 @@ export const staffFormSchema = z
           val === '' ||
           val === undefined ||
           (!isNaN(Number(val)) && Number(val) >= 0),
-        'Salary must be a non-negative number'
+        'Wynagrodzenie (PLN) musi być liczbą nieujemną'
       ),
     status: z.enum(STAFF_STATUSES, {
-      errorMap: () => ({ message: 'Please select a status' }),
+      errorMap: () => ({ message: 'Proszę wybrać status' }),
     }),
     avatar_url: z
       .string()
@@ -58,7 +60,7 @@ export const staffFormSchema = z
       .optional()
       .refine(
         (val) => !val || /^https?:\/\/.+/.test(val),
-        'Avatar URL must start with http:// or https://'
+        'Adres URL awatara musi zaczynać się od http:// lub https://'
       ),
     isEditing: z.boolean().optional(),
   })
@@ -68,19 +70,19 @@ export const staffFormSchema = z
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: ['username'],
-          message: 'Username must be at least 3 characters',
+          message: 'Nazwa użytkownika musi mieć co najmniej 3 znaki',
         });
       } else if (data.username.length > 30) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: ['username'],
-          message: 'Username must not exceed 30 characters',
+          message: 'Nazwa użytkownika nie może przekraczać 30 znaków',
         });
       } else if (!USERNAME_REGEX.test(data.username)) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: ['username'],
-          message: 'Username can only contain alphanumeric characters and underscores',
+          message: 'Nazwa użytkownika może zawierać wyłącznie litery, cyfry i podkreślenia',
         });
       }
 
@@ -88,7 +90,7 @@ export const staffFormSchema = z
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: ['password'],
-          message: 'Password is required and must be at least 6 characters',
+          message: 'Hasło jest wymagane i musi mieć co najmniej 6 znaków',
         });
       }
     } else {
@@ -96,7 +98,7 @@ export const staffFormSchema = z
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: ['password'],
-          message: 'New password must be at least 6 characters',
+          message: 'Nowe hasło musi mieć co najmniej 6 znaków',
         });
       }
     }

@@ -34,7 +34,8 @@ const parseAttributes = (raw) => {
 
 export default function AboutPage() {
   const navigate = useNavigate();
-  const { setPreselectedSpaceId, addToCart } = useRestaurant();
+  const { setPreselectedSpaceId, addToCart, restaurantInfo } = useRestaurant();
+  const phoneClean = (restaurantInfo?.restaurant_hotline ?? '').replace(/\s+/g, '');
 
   const [bestSellers, setBestSellers] = useState([]);
   const [spaceTypes, setSpaceTypes] = useState([]);
@@ -61,7 +62,7 @@ export default function AboutPage() {
       } catch (err) {
         console.error('Error loading data from API:', err);
         if (isMounted) {
-          setApiError(err.message || 'Unable to load data from the API server.');
+          setApiError(err.message || 'Nie udało się załadować danych z serwera API.');
           setBestSellers([]);
           setSpaceTypes([]);
         }
@@ -117,18 +118,18 @@ export default function AboutPage() {
             <div className="lg:col-span-7">
               <div className="inline-flex items-center gap-2 rounded-full border border-[#d4af37]/40 bg-[#d4af37]/10 px-4 py-1.5 text-xs font-semibold tracking-wider text-[#d4af37] uppercase">
                 <Sparkles className="h-3.5 w-3.5" />
-                Architectural Masterpiece & Haute Gastronomy
+                Arcydzieło Architektury i Wykwintnej Gastronomii
               </div>
 
               <h1 className="mt-6 font-serif-luxury text-4xl leading-tight font-bold text-white sm:text-5xl lg:text-6xl">
-                Convergence of Oriental <br />
+                Harmonia Orientalnej <br />
                 <span className="bg-gradient-to-r from-[#f5d77f] via-[#d4af37] to-[#b8860b] bg-clip-text text-transparent">
-                  Haute Cuisine
+                  Kuchni Fine Dining
                 </span>
               </h1>
 
               <p className="mt-6 max-w-2xl text-base leading-relaxed text-stone-300 sm:text-lg">
-                Welcome to <strong>Ordeno Restaurant</strong> — the prestigious destination uniting serene ecological Zen gardens, private VIP chambers, and refined culinary artistry.
+                Witamy w <strong>Ordeno Restaurant</strong> — prestiżowym miejscu łączącym spokojne ogrody Zen, prywatne sale VIP i kunsztowną sztukę kulinarną.
               </p>
 
               <div className="mt-8 flex flex-wrap items-center gap-4">
@@ -137,7 +138,7 @@ export default function AboutPage() {
                   className="flex items-center gap-2.5 rounded-full bg-gradient-to-r from-[#d4af37] to-[#b8860b] px-7 py-4 text-sm font-bold text-[#0c0a09] shadow-xl shadow-[#d4af37]/25 transition hover:scale-[1.02] hover:brightness-110"
                 >
                   <CalendarCheck className="h-5 w-5" />
-                  <span>Reserve Table & VIP Suite</span>
+                  <span>Zarezerwuj stolik i salę VIP</span>
                 </Link>
 
                 <Link
@@ -145,7 +146,7 @@ export default function AboutPage() {
                   className="flex items-center gap-2.5 rounded-full border border-[#d4af37]/40 bg-white/5 px-7 py-4 text-sm font-semibold text-white transition hover:border-[#d4af37] hover:bg-white/10"
                 >
                   <UtensilsCrossed className="h-5 w-5 text-[#d4af37]" />
-                  <span>Explore Menu</span>
+                  <span>Poznaj menu</span>
                 </Link>
               </div>
             </div>
@@ -165,10 +166,10 @@ export default function AboutPage() {
                   <div className="flex items-center justify-between">
                     <div>
                       <span className="text-[11px] font-semibold tracking-wider text-[#d4af37] uppercase">
-                        Online Pre-Booking Privileges
+                        Przywileje rezerwacji online
                       </span>
                       <h3 className="mt-0.5 font-serif-luxury text-lg font-bold text-white">
-                        VIP Suites & Table Reservations
+                        Sale VIP i rezerwacje stolików
                       </h3>
                     </div>
                     <Link
@@ -203,10 +204,10 @@ export default function AboutPage() {
               <Wine className="h-6 w-6" />
             </div>
             <h3 className="mt-5 font-serif-luxury text-2xl font-bold text-white">
-              Opulent Atmosphere
+              Wyjątkowa atmosfera
             </h3>
             <p className="mt-3 text-sm leading-relaxed text-stone-300">
-              Sophisticated architecture, acoustically private VIP chambers, and refreshing open-air Zen gardens deliver an unparalleled ambiance for intimate dining and executive hosting.
+              Wyrafinowana architektura, wyciszone prywatne sale VIP oraz odprężające ogrody Zen na świeżym powietrzu tworzą niepowtarzalną oprawę zarówno dla kameralnych kolacji, jak i spotkań biznesowych.
             </p>
           </div>
 
@@ -215,10 +216,10 @@ export default function AboutPage() {
               <ChefHat className="h-6 w-6" />
             </div>
             <h3 className="mt-5 font-serif-luxury text-2xl font-bold text-white">
-              Art of Live Seafood
+              Sztuka świeżych owoców morza
             </h3>
             <p className="mt-3 text-sm leading-relaxed text-stone-300">
-              Every dish features scrupulously selected ingredients, prepared with culinary finesse to preserve natural sweetness and sublime ocean flavors.
+              Każde danie powstaje ze starannie wyselekcjonowanych składników, przyrządzanych z kulinarną finezją, aby zachować ich naturalną słodycz i pełnię morskich smaków.
             </p>
           </div>
 
@@ -227,10 +228,10 @@ export default function AboutPage() {
               <ShieldCheck className="h-6 w-6" />
             </div>
             <h3 className="mt-5 font-serif-luxury text-2xl font-bold text-white">
-              Seamless Reservations
+              Wygodna rezerwacja
             </h3>
             <p className="mt-3 text-sm leading-relaxed text-stone-300">
-              Intuitive online reservation system with advance menu selection ensuring your bespoke feast is ready the moment you take your seat.
+              Intuicyjny system rezerwacji online z możliwością wcześniejszego wyboru dań sprawia, że Twoja uczta będzie gotowa dokładnie w chwili przybycia.
             </p>
           </div>
         </div>
@@ -241,15 +242,15 @@ export default function AboutPage() {
         <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
           <div>
             <div className="inline-flex items-center gap-2 text-xs font-semibold tracking-widest text-[#d4af37] uppercase">
-              <span>Architectural Spaces</span>
+              <span>Przestrzenie architektoniczne</span>
               {loading && <Loader2 className="h-3.5 w-3.5 animate-spin text-[#d4af37]" />}
             </div>
             <h2 className="mt-2 font-serif-luxury text-3xl font-bold text-white sm:text-4xl">
-              Select Your Dining Atmosphere
+              Wybierz atmosferę swojej wizyty
             </h2>
           </div>
           <p className="max-w-md text-sm text-stone-400">
-            Versatile dining spaces tailored to every occasion from romantic rendezvous to grand banquets.
+            Zróżnicowane przestrzenie restauracyjne dopasowane do każdej okazji — od romantycznych kolacji po uroczyste bankiety.
           </p>
         </div>
 
@@ -261,7 +262,7 @@ export default function AboutPage() {
           </div>
         ) : spaceTypes.length === 0 ? (
           <div className="mt-10 rounded-2xl border border-white/10 bg-[#14110e] p-8 text-center text-sm text-stone-400">
-            No dining spaces currently available.
+            Obecnie brak dostępnych przestrzeni restauracyjnych.
           </div>
         ) : (
           <div className="mt-10 grid grid-cols-1 gap-8 md:grid-cols-2">
@@ -320,7 +321,7 @@ export default function AboutPage() {
                       className="flex w-full items-center justify-center gap-2 rounded-full bg-[#d4af37]/15 px-4 py-2.5 text-xs font-semibold text-[#d4af37] ring-1 ring-[#d4af37]/40 transition hover:bg-[#d4af37] hover:text-[#0c0a09]"
                     >
                       <CalendarCheck className="h-4 w-4" />
-                      <span>Reserve this space</span>
+                      <span>Zarezerwuj tę przestrzeń</span>
                     </button>
                   </div>
                 </div>
@@ -337,18 +338,18 @@ export default function AboutPage() {
             <div>
               <div className="inline-flex items-center gap-2 text-xs font-semibold tracking-widest text-[#d4af37] uppercase">
                 <Flame className="h-3.5 w-3.5 text-amber-500" />
-                <span>Top 5 Best Selling Dishes</span>
+                <span>Top 5 najpopularniejszych dań</span>
                 {loading && <Loader2 className="h-3.5 w-3.5 animate-spin text-[#d4af37]" />}
               </div>
               <h2 className="mt-2 font-serif-luxury text-3xl font-bold text-white sm:text-4xl">
-                Chef Signature Best Sellers
+                Bestsellery Szefa Kuchni
               </h2>
             </div>
             <Link
               to="/menu"
               className="inline-flex items-center gap-2 text-sm font-semibold text-[#d4af37] hover:underline"
             >
-              <span>View full menu</span>
+              <span>Zobacz pełne menu</span>
               <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
@@ -361,7 +362,7 @@ export default function AboutPage() {
             </div>
           ) : bestSellers.length === 0 ? (
             <div className="mt-8 rounded-2xl border border-white/10 bg-[#120f0c] p-8 text-center text-sm text-stone-400">
-              No best selling dishes found.
+              Nie znaleziono bestsellerowych dań.
             </div>
           ) : (
             <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
@@ -403,7 +404,7 @@ export default function AboutPage() {
                       <div className="p-4">
                         {attrs.unit && (
                           <div className="text-[11px] font-medium text-stone-400">
-                            Unit: {attrs.unit}
+                            Porcja: {attrs.unit}
                           </div>
                         )}
                         <h3 className="mt-1 line-clamp-2 font-serif-luxury text-base font-bold text-white group-hover:text-[#f5d77f]">
@@ -435,10 +436,10 @@ export default function AboutPage() {
                           handleAddDishToCart(dish);
                         }}
                         className="flex items-center gap-1 rounded-full bg-[#d4af37] px-3 py-1.5 text-xs font-bold text-[#0c0a09] transition hover:bg-[#e5c349] active:scale-95"
-                        title="Add to menu"
+                        title="Dodaj do zamówienia"
                       >
                         <Plus className="h-3.5 w-3.5" />
-                        <span>Add</span>
+                        <span>Dodaj</span>
                       </button>
                     </div>
                   </div>
@@ -456,39 +457,41 @@ export default function AboutPage() {
             <div className="space-y-4 lg:col-span-7">
               <div className="inline-flex items-center gap-2 text-xs font-semibold tracking-widest text-[#d4af37] uppercase">
                 <Building2 className="h-4 w-4" />
-                <span>Our Sanctuary</span>
+                <span>Nasza restauracja</span>
               </div>
               <h2 className="font-serif-luxury text-3xl font-bold text-white sm:text-4xl">
-                Ordeno Fine Dining Flagship
+                {restaurantInfo?.restaurant_name}
               </h2>
               <p className="text-sm leading-relaxed text-stone-300">
-                Situated in the heart of downtown Ho Chi Minh City, our flagship sanctuary blends tranquil Zen garden architecture with private VIP dining suites and complimentary valet parking.
+                Położona w samym sercu miasta, nasza flagowa restauracja łączy spokojną architekturę ogrodu Zen z prywatnymi salami VIP oraz bezpłatnym parkingiem z obsługą valet.
               </p>
 
               <div className="space-y-2.5 pt-2 text-sm text-stone-300">
                 <p className="flex items-center gap-2.5">
                   <MapPin className="h-4 w-4 shrink-0 text-[#d4af37]" />
-                  <span>108 Nguyen Du Street, Ben Thanh Ward, District 1, Ho Chi Minh City</span>
+                  <span>{restaurantInfo?.restaurant_address}</span>
                 </p>
                 <p className="flex items-center gap-2.5">
                   <PhoneCall className="h-4 w-4 shrink-0 text-[#d4af37]" />
-                  <span className="font-semibold text-[#d4af37]">0901 888 379</span>
+                  <a href={`tel:${phoneClean}`} className="font-semibold text-[#d4af37] hover:underline">
+                    {restaurantInfo?.restaurant_hotline}
+                  </a>
                 </p>
                 <p className="flex items-center gap-2.5">
                   <Clock className="h-4 w-4 shrink-0 text-[#d4af37]" />
-                  <span>10:00 AM – 10:30 PM (Open Daily)</span>
+                  <span>{restaurantInfo?.opening_hours}</span>
                 </p>
               </div>
 
               <div className="pt-3">
                 <a
-                  href="https://maps.google.com/?q=108+Nguyen+Du+District+1+Ho+Chi+Minh+City"
+                  href={`https://maps.google.com/?q=${encodeURIComponent(restaurantInfo?.restaurant_address ?? '')}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-2 rounded-full border border-[#d4af37]/30 bg-[#d4af37]/10 px-5 py-2.5 text-xs font-semibold text-[#d4af37] transition hover:bg-[#d4af37] hover:text-[#0c0a09]"
                 >
                   <Navigation className="h-4 w-4" />
-                  <span>View Directions on Google Maps</span>
+                  <span>Zobacz trasę w Google Maps</span>
                 </a>
               </div>
             </div>
@@ -496,7 +499,7 @@ export default function AboutPage() {
             <div className="lg:col-span-5">
               <img
                 src="https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=900&q=80"
-                alt="Ordeno Flagship Sanctuary"
+                alt="Flagowa Restauracja Ordeno"
                 decoding="async"
                 className="h-64 w-full rounded-2xl object-cover shadow-xl"
               />

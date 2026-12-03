@@ -21,8 +21,8 @@ export default function AdminLoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
+  const [username, setUsername] = useState('admin');
+  const [password, setPassword] = useState('Admin@123');
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
@@ -39,7 +39,7 @@ export default function AdminLoginPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!username.trim() || !password) {
-      setErrorMessage('Please enter your username and password.');
+      setErrorMessage('Wprowadź nazwę użytkownika i hasło.');
       return;
     }
 
@@ -51,10 +51,10 @@ export default function AdminLoginPage() {
       if (result.success) {
         navigate(destination, { replace: true });
       } else {
-        setErrorMessage(result.message || 'Invalid username or password.');
+        setErrorMessage(result.message || 'Nieprawidłowa nazwa użytkownika lub hasło.');
       }
     } catch (err) {
-      setErrorMessage(err.message || 'Unable to connect to the authentication server.');
+      setErrorMessage(err.message || 'Nie można połączyć się z serwerem uwierzytelniania.');
     } finally {
       setSubmitting(false);
     }
@@ -86,14 +86,14 @@ export default function AdminLoginPage() {
 
           <div className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-[#d4af37]/30 bg-[#d4af37]/10 px-3 py-1 text-[11px] font-semibold tracking-widest text-[#d4af37] uppercase">
             <Sparkles className="h-3 w-3" />
-            <span>Executive Portal</span>
+            <span>Panel Zarządzania</span>
           </div>
 
           <h1 className="mt-3 font-serif-luxury text-3xl font-bold tracking-tight text-white">
             ORDENO RESTAURANT
           </h1>
           <p className="mt-1 text-xs text-stone-400">
-            Internal Administration & Staff Management System
+            Wewnętrzny system administracji i zarządzania personelem
           </p>
         </div>
 
@@ -109,7 +109,7 @@ export default function AdminLoginPage() {
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
               <label className="block text-xs font-semibold tracking-wider text-stone-300 uppercase">
-                Username or Email
+                Nazwa użytkownika lub e-mail
               </label>
               <div className="relative mt-2">
                 <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-stone-400">
@@ -120,7 +120,7 @@ export default function AdminLoginPage() {
                   required
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  placeholder="admin or email address..."
+                  placeholder="admin lub adres e-mail..."
                   className="w-full rounded-xl border border-white/15 bg-black/40 py-3 pr-4 pl-10 text-sm text-white placeholder-stone-500 transition focus:border-[#d4af37] focus:bg-black/60 focus:outline-none"
                 />
               </div>
@@ -129,9 +129,9 @@ export default function AdminLoginPage() {
             <div>
               <div className="flex items-center justify-between">
                 <label className="block text-xs font-semibold tracking-wider text-stone-300 uppercase">
-                  Password
+                  Hasło
                 </label>
-                <span className="text-[11px] text-stone-400">Enterprise Secure</span>
+                <span className="text-[11px] text-stone-400">Bezpieczne połączenie</span>
               </div>
               <div className="relative mt-2">
                 <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-stone-400">
@@ -149,7 +149,7 @@ export default function AdminLoginPage() {
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
                   className="absolute inset-y-0 right-0 flex items-center pr-3.5 text-stone-400 hover:text-stone-200"
-                  aria-label="Toggle password visibility"
+                  aria-label="Pokaż lub ukryj hasło"
                 >
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
@@ -164,11 +164,11 @@ export default function AdminLoginPage() {
               {submitting ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin text-[#0c0a09]" />
-                  <span>Authenticating session...</span>
+                  <span>Uwierzytelnianie sesji...</span>
                 </>
               ) : (
                 <>
-                  <span>Sign In to Portal</span>
+                  <span>Zaloguj się do panelu</span>
                   <ArrowRight className="h-4 w-4" />
                 </>
               )}
@@ -178,7 +178,7 @@ export default function AdminLoginPage() {
           {/* Quick Demo Fill Pills */}
           <div className="mt-8 border-t border-white/10 pt-5">
             <span className="block text-[11px] font-semibold tracking-wider text-stone-400 uppercase">
-              Demo Credentials (1-click autofill):
+              Dane demo (wypełnienie jednym kliknięciem):
             </span>
             <div className="mt-2.5 flex flex-wrap gap-2">
               <button
@@ -196,7 +196,7 @@ export default function AdminLoginPage() {
                 className="flex items-center gap-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 text-xs font-semibold text-amber-300 transition hover:bg-amber-500/20"
               >
                 <Briefcase className="h-3.5 w-3.5 text-amber-400" />
-                <span>D1 Manager</span>
+                <span>Menedżer D1</span>
               </button>
 
               <button
@@ -205,7 +205,7 @@ export default function AdminLoginPage() {
                 className="flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-2.5 py-1.5 text-xs font-semibold text-stone-300 transition hover:bg-white/10"
               >
                 <Utensils className="h-3.5 w-3.5 text-stone-400" />
-                <span>Head Chef</span>
+                <span>Szef kuchni</span>
               </button>
             </div>
           </div>
@@ -217,7 +217,7 @@ export default function AdminLoginPage() {
             to="/"
             className="text-xs text-stone-400 transition hover:text-[#d4af37] hover:underline"
           >
-            ← Return to Ordeno dining homepage
+            ← Powrót na stronę główną Ordeno
           </Link>
         </div>
       </div>

@@ -18,45 +18,46 @@ import { formatVND } from '../../utils';
 
 export default function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const { cartCount, cartTotal, latestBooking } = useRestaurant();
+  const { cartCount, cartTotal, latestBooking, restaurantInfo } = useRestaurant();
   const location = useLocation();
+  const phoneClean = (restaurantInfo?.restaurant_hotline ?? '').replace(/\s+/g, '');
 
   const navItems = [
     {
       path: '/',
-      label: 'Story & Spaces',
-      shortLabel: 'About',
+      label: 'Historia i Przestrzenie',
+      shortLabel: 'O nas',
       icon: Sparkles,
     },
     {
       path: '/thuc-don',
-      label: 'Menu & Order',
+      label: 'Menu i Zamówienia',
       shortLabel: 'Menu',
       icon: UtensilsCrossed,
     },
     {
       path: '/dat-ban',
-      label: 'Reservations & VIP',
-      shortLabel: 'Booking',
+      label: 'Rezerwacje i VIP',
+      shortLabel: 'Rezerwacja',
       icon: CalendarCheck,
-      badge: latestBooking ? 'Booked' : null,
+      badge: latestBooking ? 'Zarezerwowano' : null,
     },
     {
       path: '/tra-cuu',
-      label: 'Track Booking',
-      shortLabel: 'Lookup',
+      label: 'Sprawdź rezerwację',
+      shortLabel: 'Status',
       icon: Search,
     },
     {
       path: '/contact',
-      label: 'Contact & Concierge',
-      shortLabel: 'Contact',
+      label: 'Kontakt i Concierge',
+      shortLabel: 'Kontakt',
       icon: Headphones,
     },
     {
       path: '/gio-hang',
-      label: 'Cart',
-      shortLabel: 'Cart',
+      label: 'Koszyk',
+      shortLabel: 'Koszyk',
       icon: ShoppingBag,
       count: cartCount,
     },
@@ -65,16 +66,16 @@ export default function Navbar() {
   return (
     <header className="sticky top-0 z-50 border-b border-[#d4af37]/20 bg-[#0c0a09]/95 backdrop-blur-md transform-gpu">
       {/* Top Bar */}
-      <div className="hidden border-b border-white/5 bg-[#14110e] py-1.5 text-xs text-stone-300 md:block">
+      <div className="hidden border-b border-white/5 bg-[#14110e] py-1.5 text-xs text-stone-300 lg:block">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-6">
           <div className="flex items-center gap-6">
-            <span className="flex items-center gap-1.5 text-[#d4af37]">
-              <MapPin className="h-3.5 w-3.5" />
-              Locations in District 3, District 1 & Thu Duc City
+            <span className="flex items-center gap-1.5 text-[#d4af37] max-w-[220px] xl:max-w-md truncate">
+              <MapPin className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">{restaurantInfo?.restaurant_address}</span>
             </span>
             <span className="text-stone-400">|</span>
             <span>
-              Daily Opening Hours: <strong className="text-stone-200">10:00 – 23:30</strong>
+              Godziny otwarcia: <strong className="text-stone-200">{restaurantInfo?.opening_hours}</strong>
             </span>
           </div>
           <div className="flex items-center gap-5">
@@ -83,7 +84,7 @@ export default function Navbar() {
               className="flex items-center gap-1.5 font-medium text-stone-300 hover:text-[#d4af37] transition"
             >
               <Search className="h-3.5 w-3.5 text-[#d4af37]" />
-              <span>Track Reservation</span>
+              <span>Sprawdź rezerwację</span>
             </Link>
             {latestBooking && (
               <Link
@@ -92,16 +93,16 @@ export default function Navbar() {
               >
                 <CheckCircle2 className="h-3.5 w-3.5" />
                 <span>
-                  Reserved: <strong>#{latestBooking.code}</strong> ({latestBooking.time})
+                  Zarezerwowano: <strong>#{latestBooking.code}</strong> ({latestBooking.time})
                 </span>
               </Link>
             )}
             <a
-              href="tel:0901888379"
+              href={`tel:${phoneClean}`}
               className="flex items-center gap-1.5 font-medium text-[#d4af37] hover:underline"
             >
               <PhoneCall className="h-3.5 w-3.5" />
-              VIP Event Hotline: 0901 888 379
+              Infolinia: {restaurantInfo?.restaurant_hotline}
             </a>
           </div>
         </div>
@@ -113,14 +114,14 @@ export default function Navbar() {
         <Link
           to="/"
           onClick={() => setMobileMenuOpen(false)}
-          className="group flex items-center gap-3 text-left focus:outline-none"
+          className="group flex min-w-0 items-center gap-3 text-left focus:outline-none"
         >
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#d4af37]/50 bg-gradient-to-br from-[#261f16] to-[#120f0b] shadow-lg shadow-[#d4af37]/10 transition group-hover:border-[#d4af37]">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#d4af37]/50 bg-gradient-to-br from-[#261f16] to-[#120f0b] shadow-lg shadow-[#d4af37]/10 transition group-hover:border-[#d4af37]">
             <span className="font-serif-luxury text-2xl font-bold tracking-wider text-[#d4af37]">
               O
             </span>
           </div>
-          <div>
+          <div className="min-w-0">
             <div className="flex items-center gap-2">
               <span className="font-serif-luxury text-xl font-bold tracking-widest text-white sm:text-2xl">
                 ORDENO
@@ -129,8 +130,8 @@ export default function Navbar() {
                 Fine Dining
               </span>
             </div>
-            <p className="text-[11px] tracking-wider text-stone-400">
-              ORIENTAL HARMONY • JAPANESE-VIETNAMESE FUSION
+            <p className="hidden text-[11px] tracking-wider text-stone-400 sm:block">
+              ORIENTALNA HARMONIA • FUZJA JAPOŃSKO-WIETNAMSKA
             </p>
           </div>
         </Link>
@@ -145,7 +146,7 @@ export default function Navbar() {
                 to={item.path}
                 end={item.path === '/'}
                 className={({ isActive }) =>
-                  `relative flex items-center gap-2 rounded-full px-3.5 xl:px-4.5 py-2 text-xs xl:text-sm font-medium transition-all duration-200 ${
+                  `relative flex items-center gap-2 whitespace-nowrap rounded-full px-3.5 xl:px-4.5 py-2 text-xs xl:text-sm font-medium transition-all duration-200 ${
                     isActive
                       ? 'bg-gradient-to-r from-[#d4af37] to-[#b8860b] font-semibold text-[#0c0a09] shadow-lg shadow-[#d4af37]/25'
                       : 'text-stone-300 hover:bg-white/5 hover:text-white'
@@ -159,7 +160,8 @@ export default function Navbar() {
                         isActive ? 'text-[#0c0a09]' : 'text-[#d4af37]'
                       }`}
                     />
-                    <span>{item.label}</span>
+                    <span className="xl:hidden">{item.shortLabel}</span>
+                    <span className="hidden xl:inline">{item.label}</span>
 
                     {item.badge && (
                       <span
@@ -192,7 +194,7 @@ export default function Navbar() {
         </nav>
 
         {/* Quick Cart & Booking Summary on Desktop/Tablet */}
-        <div className="flex items-center gap-2.5">
+        <div className="flex shrink-0 items-center gap-2.5">
           <Link
             to="/gio-hang"
             className="flex items-center gap-2.5 rounded-full border border-[#d4af37]/40 bg-[#1a1612] px-3.5 py-2 text-xs font-medium text-stone-200 transition hover:border-[#d4af37] hover:bg-[#241e18]"
@@ -206,9 +208,9 @@ export default function Navbar() {
               )}
             </div>
             <div className="hidden text-left sm:block">
-              <div className="text-[10px] text-stone-400">Cart Total</div>
+              <div className="text-[10px] text-stone-400">Koszyk</div>
               <div className="font-semibold text-[#d4af37]">
-                {cartCount > 0 ? formatVND(cartTotal) : '0 VND'}
+                {cartCount > 0 ? formatVND(cartTotal) : '0 PLN'}
               </div>
             </div>
           </Link>
@@ -217,14 +219,14 @@ export default function Navbar() {
             to="/dat-ban"
             className="hidden rounded-full bg-white/10 px-4 py-2.5 text-xs font-semibold text-white ring-1 ring-white/15 transition hover:bg-[#d4af37] hover:text-[#0c0a09] sm:inline-flex lg:hidden"
           >
-            Book Table
+            Zarezerwuj stolik
           </Link>
 
           {/* Mobile Hamburger */}
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-stone-200 lg:hidden"
-            aria-label="Toggle navigation"
+            aria-label="Przełącz nawigację"
           >
             {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
@@ -241,7 +243,7 @@ export default function Navbar() {
               key={item.path}
               to={item.path}
               onClick={() => setMobileMenuOpen(false)}
-              className={`relative flex flex-1 flex-col items-center justify-center gap-1 py-2 text-[11px] font-medium transition ${
+              className={`relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1 px-0.5 py-2 text-[11px] font-medium transition ${
                 isActive
                   ? 'bg-[#d4af37]/10 text-[#d4af37]'
                   : 'text-stone-400 hover:text-stone-200'
@@ -255,7 +257,7 @@ export default function Navbar() {
                   </span>
                 )}
               </div>
-              <span>{item.shortLabel}</span>
+              <span className="max-w-full truncate text-[10px] sm:text-[11px]">{item.shortLabel}</span>
               {isActive && (
                 <div className="absolute bottom-0 h-0.5 w-10 rounded-full bg-[#d4af37]" />
               )}
@@ -288,7 +290,7 @@ export default function Navbar() {
                   </span>
                   {item.count > 0 && (
                     <span className="rounded-full bg-[#0c0a09] px-2.5 py-0.5 text-xs font-bold text-[#d4af37]">
-                      {item.count} items
+                      {item.count} poz.
                     </span>
                   )}
                 </Link>

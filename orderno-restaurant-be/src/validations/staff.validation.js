@@ -1,6 +1,7 @@
 const { z } = require('zod');
 
-const VN_PHONE_REGEX = /^(0[3|5|7|8|9])[0-9]{8}$/;
+const PHONE_REGEX = /^[0-9+\s\-().]{8,20}$/;
+const VN_PHONE_REGEX = PHONE_REGEX;
 const USERNAME_REGEX = /^[a-zA-Z0-9_]{3,30}$/;
 
 const STAFF_ROLES = [
@@ -14,28 +15,27 @@ const STAFF_ROLES = [
 
 const STAFF_STATUSES = ['ACTIVE', 'INACTIVE', 'SUSPENDED'];
 
-// Schema tạo mới nhân sự
 const createStaffSchema = z.object({
   full_name: z
-    .string({ required_error: 'Họ và tên là bắt buộc' })
+    .string({ required_error: 'Full name is required' })
     .trim()
-    .min(2, 'Họ và tên phải có ít nhất 2 ký tự')
-    .max(100, 'Họ và tên tối đa 100 ký tự'),
+    .min(2, 'Full name must be at least 2 characters')
+    .max(100, 'Full name cannot exceed 100 characters'),
 
   username: z
-    .string({ required_error: 'Tên đăng nhập là bắt buộc' })
+    .string({ required_error: 'Username is required' })
     .trim()
-    .min(3, 'Tên đăng nhập phải có từ 3 đến 30 ký tự, chỉ gồm chữ cái, số và dấu gạch dưới')
-    .max(30, 'Tên đăng nhập phải có từ 3 đến 30 ký tự, chỉ gồm chữ cái, số và dấu gạch dưới')
+    .min(3, 'Username must be 3 to 30 characters (letters, numbers, underscores)')
+    .max(30, 'Username must be 3 to 30 characters (letters, numbers, underscores)')
     .regex(
       USERNAME_REGEX,
-      'Tên đăng nhập phải có từ 3 đến 30 ký tự, chỉ gồm chữ cái, số và dấu gạch dưới'
+      'Username must be 3 to 30 characters (letters, numbers, underscores)'
     ),
 
   email: z
-    .string({ required_error: 'Địa chỉ email là bắt buộc' })
+    .string({ required_error: 'Email address is required' })
     .trim()
-    .email('Địa chỉ email không đúng định dạng'),
+    .email('Invalid email address format'),
 
   phone: z
     .string()
@@ -43,17 +43,17 @@ const createStaffSchema = z.object({
     .optional()
     .nullable()
     .refine(
-      (val) => !val || VN_PHONE_REGEX.test(val),
-      'Số điện thoại không hợp lệ (yêu cầu số điện thoại Việt Nam 10 chữ số, bắt đầu bằng 03, 05, 07, 08, 09)'
+      (val) => !val || PHONE_REGEX.test(val),
+      'Phone number must be between 8 and 20 characters (digits, +, spaces, hyphens)'
     ),
 
   password: z
-    .string({ required_error: 'Mật khẩu là bắt buộc' })
-    .min(6, 'Mật khẩu bắt buộc và phải có ít nhất 6 ký tự'),
+    .string({ required_error: 'Password is required' })
+    .min(6, 'Password is required and must be at least 6 characters'),
 
   role: z.enum(STAFF_ROLES, {
     errorMap: () => ({
-      message: `Vai trò không hợp lệ. Các vai trò được chấp nhận: ${STAFF_ROLES.join(', ')}`,
+      message: `Invalid role. Allowed roles: ${STAFF_ROLES.join(', ')}`,
     }),
   }),
 
@@ -66,13 +66,13 @@ const createStaffSchema = z.object({
         val === '' ||
         val === null ||
         (!isNaN(Number(val)) && Number(val) >= 0),
-      'Mức lương phải là một số không âm'
+      'Salary (PLN) must be a non-negative number'
     ),
 
   status: z
     .enum(STAFF_STATUSES, {
       errorMap: () => ({
-        message: `Trạng thái tài khoản không hợp lệ. Các trạng thái: ${STAFF_STATUSES.join(', ')}`,
+        message: `Invalid account status. Allowed statuses: ${STAFF_STATUSES.join(', ')}`,
       }),
     })
     .optional()
@@ -85,34 +85,33 @@ const createStaffSchema = z.object({
     .nullable()
     .refine(
       (val) => !val || /^https?:\/\/.+/.test(val),
-      'URL ảnh đại diện phải hợp lệ (bắt đầu bằng http:// hoặc https://)'
+      'Avatar URL must start with http:// or https://'
     ),
 });
 
-// Schema cập nhật nhân sự
 const updateStaffSchema = z.object({
   full_name: z
     .string()
     .trim()
-    .min(2, 'Họ và tên phải có ít nhất 2 ký tự')
-    .max(100, 'Họ và tên tối đa 100 ký tự')
+    .min(2, 'Full name must be at least 2 characters')
+    .max(100, 'Full name cannot exceed 100 characters')
     .optional(),
 
   username: z
     .string()
     .trim()
-    .min(3, 'Tên đăng nhập phải có từ 3 đến 30 ký tự, chỉ gồm chữ cái, số và dấu gạch dưới')
-    .max(30, 'Tên đăng nhập phải có từ 3 đến 30 ký tự, chỉ gồm chữ cái, số và dấu gạch dưới')
+    .min(3, 'Username must be 3 to 30 characters (letters, numbers, underscores)')
+    .max(30, 'Username must be 3 to 30 characters (letters, numbers, underscores)')
     .regex(
       USERNAME_REGEX,
-      'Tên đăng nhập phải có từ 3 đến 30 ký tự, chỉ gồm chữ cái, số và dấu gạch dưới'
+      'Username must be 3 to 30 characters (letters, numbers, underscores)'
     )
     .optional(),
 
   email: z
     .string()
     .trim()
-    .email('Địa chỉ email không đúng định dạng')
+    .email('Invalid email address format')
     .optional(),
 
   phone: z
@@ -121,8 +120,8 @@ const updateStaffSchema = z.object({
     .optional()
     .nullable()
     .refine(
-      (val) => !val || VN_PHONE_REGEX.test(val),
-      'Số điện thoại không hợp lệ (yêu cầu số điện thoại Việt Nam 10 chữ số, bắt đầu bằng 03, 05, 07, 08, 09)'
+      (val) => !val || PHONE_REGEX.test(val),
+      'Phone number must be between 8 and 20 characters (digits, +, spaces, hyphens)'
     ),
 
   password: z
@@ -131,13 +130,13 @@ const updateStaffSchema = z.object({
     .nullable()
     .refine(
       (val) => !val || val.length >= 6,
-      'Mật khẩu mới phải có ít nhất 6 ký tự'
+      'New password must be at least 6 characters'
     ),
 
   role: z
     .enum(STAFF_ROLES, {
       errorMap: () => ({
-        message: `Vai trò không hợp lệ. Các vai trò được chấp nhận: ${STAFF_ROLES.join(', ')}`,
+        message: `Invalid role. Allowed roles: ${STAFF_ROLES.join(', ')}`,
       }),
     })
     .optional(),
@@ -151,13 +150,13 @@ const updateStaffSchema = z.object({
         val === '' ||
         val === null ||
         (!isNaN(Number(val)) && Number(val) >= 0),
-      'Mức lương phải là một số không âm'
+      'Salary (PLN) must be a non-negative number'
     ),
 
   status: z
     .enum(STAFF_STATUSES, {
       errorMap: () => ({
-        message: `Trạng thái tài khoản không hợp lệ. Các trạng thái: ${STAFF_STATUSES.join(', ')}`,
+        message: `Invalid account status. Allowed statuses: ${STAFF_STATUSES.join(', ')}`,
       }),
     })
     .optional(),
@@ -169,20 +168,20 @@ const updateStaffSchema = z.object({
     .nullable()
     .refine(
       (val) => !val || /^https?:\/\/.+/.test(val),
-      'URL ảnh đại diện phải hợp lệ (bắt đầu bằng http:// hoặc https://)'
+      'Avatar URL must start with http:// or https://'
     ),
 });
 
-// Schema cập nhật trạng thái nhân sự
 const updateStaffStatusSchema = z.object({
   status: z.enum(STAFF_STATUSES, {
     errorMap: () => ({
-      message: `Trạng thái tài khoản không hợp lệ. Các trạng thái: ${STAFF_STATUSES.join(', ')}`,
+      message: `Invalid account status. Allowed statuses: ${STAFF_STATUSES.join(', ')}`,
     }),
   }),
 });
 
 module.exports = {
+  PHONE_REGEX,
   VN_PHONE_REGEX,
   USERNAME_REGEX,
   STAFF_ROLES,

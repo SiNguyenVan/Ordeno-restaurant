@@ -6,7 +6,13 @@ const routes = require('./routes');
 const app = express();
 
 app.use(cors());
-app.use(express.json());
+app.use(
+    express.json({
+        verify: (req, res, buf) => {
+            req.rawBody = buf.toString('utf8');
+        },
+    })
+);
 app.use(express.urlencoded({ extended: true }));
 
 // Kiểm tra trạng thái server và kết nối database

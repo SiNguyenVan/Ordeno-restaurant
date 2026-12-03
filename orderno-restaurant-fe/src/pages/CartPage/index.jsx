@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect,useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import confetti from 'canvas-confetti';
 import {
@@ -18,11 +18,29 @@ import {
   Building2,
   Users,
   Search,
+  Wallet,
+  ChevronDown,
+  Check,
+  PhoneCall,
+  Footprints,
+  Bike,
+  Motorbike,
+  Package,
+  Car,
 } from 'lucide-react';
 import { formatVND } from '../../utils';
 import { useRestaurant } from '../../context';
-import { spaceTypeAPI, itemMenuAPI, bookingAPI } from '../../services';
+import { spaceTypeAPI, itemMenuAPI, bookingAPI, paymentAPI } from '../../services';
 import { publicOrderBookingSchema } from '../../schemas';
+import { DeliveryMapPicker } from '../../components/common';
+
+const TRANSPORT_TYPE_OPTIONS = [
+  { value: 'walk', label: 'Pieszo', icon: Footprints },
+  { value: 'bike', label: 'Rower', icon: Bike },
+  { value: 'motorbike', label: 'Skuter', icon: Motorbike },
+  { value: 'cargobike', label: 'Cargo', icon: Package },
+  { value: 'car', label: 'Auto', icon: Car },
+];
 
 const TIME_SLOTS = [
   '11:00',
@@ -53,6 +71,7 @@ export default function CartPage() {
     addToCart,
     latestBooking,
     showToast,
+    restaurantInfo,
   } = useRestaurant();
 
   const todayStr = new Date().toISOString().split('T')[0];
@@ -60,6 +79,26 @@ export default function CartPage() {
   const [loadingCart, setLoadingCart] = useState(
     () => Array.isArray(storedCart) && storedCart.length > 0
   );
+
+  // Delivery & Map State
+  const [deliveryInfo, setDeliveryInfo] = useState({
+    lat: null,
+    lng: null,
+    address: '',
+    distanceKm: 0,
+    durationMin: 0,
+    shippingFee: null,
+    isConfirmed: false,
+    isDeliverable: null,
+    errorMessage: '',
+  });
+
+  const handleDeliveryInfoChange = useCallback((info) => {
+    setDeliveryInfo(info);
+    if (info.address) {
+      setDeliveryAddress(info.address);
+    }
+  }, []);
 
   // API state for space types (rooms) and recommended dishes
   const [spaceTypes, setSpaceTypes] = useState([]);
@@ -91,13 +130,23 @@ export default function CartPage() {
   const [deliveryAddress, setDeliveryAddress] = useState('');
   const [orderNote, setOrderNote] = useState('');
   const [paymentMethod, setPaymentMethod] = useState(
-    orderMode === 'delivery' ? 'card' : 'at-table'
+    orderMode === 'delivery' ? 'online' : 'at-table'
+  );
+  const [onlineProvider, setOnlineProvider] = useState('payu');
+  const [transportType, setTransportType] = useState('');
+  const [onlineDropdownOpen, setOnlineDropdownOpen] = useState(
+    orderMode === 'delivery'
   );
 
-  // Enforce electronic card payment when Delivery (Ship) is selected
+  // Enforce Online Payment for Delivery; no upfront payment for Pre-order Table
   useEffect(() => {
     if (orderMode === 'delivery') {
-      setPaymentMethod('card');
+      setPaymentMethod('online');
+      setOnlineProvider('payu');
+      setOnlineDropdownOpen(true);
+    } else {
+      setPaymentMethod('at-table');
+      setOnlineDropdownOpen(false);
     }
   }, [orderMode]);
 
@@ -199,7 +248,13 @@ export default function CartPage() {
     return Number(selectedSpace.surcharge_fee) || 0;
   }, [orderMode, selectedSpace]);
 
-  const finalTotal = Math.max(0, subtotal + roomSurchargeFee);
+  const shippingFeeAmount = useMemo(() => {
+    if (orderMode !== 'delivery') return 0;
+    if (deliveryInfo?.isDeliverable === false) return 0;
+    return Number(deliveryInfo?.shippingFee) || 0;
+  }, [orderMode, deliveryInfo]);
+
+  const finalTotal = Math.max(0, subtotal + roomSurchargeFee + shippingFeeAmount);
 
   const handleAddRecommended = (dish) => {
     const activePrice =
@@ -213,7 +268,7 @@ export default function CartPage() {
         discount_price: dish.discount_price,
         image: dish.image_url,
         image_url: dish.image_url,
-        unit: 'Portion',
+        unit: 'Porcja',
       },
       quantity: 1,
       note: '',
@@ -225,22 +280,36 @@ export default function CartPage() {
     if (cartItems.length === 0) return;
 
     if (!recipientName.trim() || !recipientPhone.trim()) {
-      setSubmitError('Please enter your Full Name and Contact Phone Number.');
+      setSubmitError('Proszę podać imię i nazwisko oraz numer telefonu kontaktowego.');
       return;
     }
 
     if (orderMode === 'delivery') {
-      if (!deliveryAddress.trim()) {
-        setSubmitError('Please enter a detailed delivery address.');
+      if (!deliveryInfo?.isConfirmed) {
+        setSubmitError(
+          'Proszę wybrać lokalizację dostawy na mapie i kliknąć „Potwierdź lokalizację” przed złożeniem zamówienia.'
+        );
         return;
       }
-      if (paymentMethod !== 'card') {
-        setSubmitError('Delivery orders require electronic payment by card.');
+      if (deliveryInfo?.isDeliverable === false) {
+        setSubmitError(deliveryInfo?.errorMessage);
+        return;
+      }
+      if (!deliveryAddress.trim()) {
+        setSubmitError('Proszę podać dokładny adres dostawy.');
+        return;
+      }
+      if (paymentMethod !== 'online') {
+        setSubmitError('Zamówienia z dostawą wymagają płatności online.');
+        return;
+      }
+      if (onlineProvider === 'payu' && !transportType) {
+        setSubmitError('Proszę wybrać rodzaj transportu dla dostawy (walk, bike, motorbike, cargobike, car).');
         return;
       }
     } else {
       if (!selectedSpace) {
-        setSubmitError('Please select a room / dining space type.');
+        setSubmitError('Proszę wybrać typ sali lub przestrzeni restauracyjnej.');
         return;
       }
     }
@@ -253,15 +322,25 @@ export default function CartPage() {
       now.getMinutes()
     ).padStart(2, '0')}`;
 
-    const paymentMethodLabel =
-      paymentMethod === 'card' || orderMode === 'delivery'
-        ? 'Pay by Card (Electronic Payment)'
-        : 'Pay at Table';
+    const isPayU =
+      orderMode === 'delivery' &&
+      paymentMethod === 'online' &&
+      onlineProvider === 'payu';
+
+    const paymentMethodLabel = isPayU
+      ? 'Płatność online (PayU)'
+      : 'Płatność przy stoliku (potwierdzenie telefoniczne)';
+
+    const apiPaymentMethod = isPayU ? 'PAYU' : 'AT_TABLE';
 
     const specialRequestsText =
       orderMode === 'delivery'
         ? [
-            `Delivery Address: ${deliveryAddress.trim()}`,
+            `Delivery Address: ${deliveryAddress.trim() || deliveryInfo.address}`,
+            deliveryInfo.distanceKm > 0
+              ? `Route: ${deliveryInfo.distanceKm} km (~${deliveryInfo.durationMin} mins) | GPS: [${deliveryInfo.lat?.toFixed(5)}, ${deliveryInfo.lng?.toFixed(5)}]`
+              : '',
+            `Shipping Fee: ${formatVND(shippingFeeAmount)}`,
             `Payment: ${paymentMethodLabel}`,
             orderNote.trim() ? `Note: ${orderNote.trim()}` : '',
           ]
@@ -299,12 +378,30 @@ export default function CartPage() {
           ? 'Haute Cuisine Delivery'
           : 'Pre-order with Table',
       special_requests: specialRequestsText,
+      payment_method: apiPaymentMethod,
+      shipping_fee: orderMode === 'delivery' ? shippingFeeAmount : 0,
+      ...(isPayU ? { transport_type: transportType } : {}),
       items: itemsPayload,
     };
 
     try {
       const createdRes = await bookingAPI.createPublic(apiPayload);
       const createdBooking = createdRes?.data || createdRes;
+
+      if (isPayU) {
+        const payuRes = await paymentAPI.createPayUOrder({
+          booking_id: createdBooking.id,
+          shipping_fee: orderMode === 'delivery' ? shippingFeeAmount : 0,
+        });
+
+        if (!payuRes?.redirectUri) {
+          throw new Error('Nie udało się uzyskać adresu płatności PayU. Spróbuj ponownie.');
+        }
+
+        clearCart();
+        window.location.href = payuRes.redirectUri;
+        return;
+      }
 
       confetti({
         particleCount: 110,
@@ -314,9 +411,7 @@ export default function CartPage() {
       });
 
       const orderReceipt = {
-        orderId:
-          createdBooking?.booking_code ||
-          'BK-' + Math.floor(10000 + Math.random() * 90000),
+        orderId: createdBooking?.booking_code,
         mode: orderMode,
         spaceName: orderMode === 'delivery' ? null : selectedSpace?.name,
         bookingDate: apiPayload.booking_date,
@@ -331,19 +426,19 @@ export default function CartPage() {
         roomSurchargeFee: createdBooking?.room_surcharge_total !== undefined ? Number(createdBooking.room_surcharge_total) : roomSurchargeFee,
         finalTotal: createdBooking?.estimated_budget !== undefined ? Number(createdBooking.estimated_budget) : finalTotal,
         paymentMethodLabel,
-        createdAt: new Date().toLocaleString('en-US'),
+        createdAt: new Date().toLocaleString('pl-PL'),
       };
 
       setCompletedOrder(orderReceipt);
       showToast(
-        `Order #${orderReceipt.orderId} submitted! The restaurant will contact you shortly to verify and confirm your order.`
+        `Zamówienie #${orderReceipt.orderId} zostało złożone! Obsługa restauracji wkrótce się z Tobą skontaktuje, aby je potwierdzić.`
       );
       clearCart();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err) {
       console.error('Error submitting order to server:', err);
       setSubmitError(
-        err.message || 'Unable to submit your order. Please verify your details and try again.'
+        err.message || 'Nie udało się wysłać zamówienia. Sprawdź wprowadzone dane i spróbuj ponownie.'
       );
     } finally {
       setSubmittingOrder(false);
@@ -359,38 +454,38 @@ export default function CartPage() {
               <CheckCircle2 className="h-9 w-9" />
             </div>
             <span className="mt-4 rounded-full bg-[#d4af37]/15 px-4 py-1 text-xs font-bold text-[#d4af37]">
-              Booking / Order Code #{completedOrder.orderId} • Pending Verification
+              Kod rezerwacji / zamówienia #{completedOrder.orderId} • Oczekuje na weryfikację
             </span>
             <h1 className="mt-3 font-serif-luxury text-3xl font-bold text-white sm:text-4xl">
-              Order Submitted Successfully!
+              Zamówienie złożone pomyślnie!
             </h1>
             <p className="mt-2 max-w-lg text-sm text-stone-300">
-              Thank you for choosing Ordeno. Your order has been recorded and will be verified & confirmed shortly by our restaurant concierge team.
+              Dziękujemy za wybór restauracji Ordeno. Twoje zamówienie zostało zapisane i wkrótce zostanie zweryfikowane oraz potwierdzone przez nasz zespół konsjerża.
             </p>
           </div>
 
           {/* Restaurant Verification Notice */}
           <div className="mt-6 rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 text-center text-xs leading-relaxed text-amber-200">
             <strong className="font-bold text-[#f5d77f]">
-              Verification Notice:
+              Informacja o weryfikacji:
             </strong>{' '}
-            Our concierge team will contact you shortly via phone (
-            <strong>{completedOrder.recipientPhone}</strong>) or email (
-            <strong>{completedOrder.recipientEmail}</strong>) to verify and confirm your order details.
+            Nasz zespół konsjerża wkrótce skontaktuje się z Tobą telefonicznie (
+            <strong>{completedOrder.recipientPhone}</strong>) lub mailowo (
+            <strong>{completedOrder.recipientEmail}</strong>), aby potwierdzić szczegóły zamówienia.
           </div>
 
           <div className="mt-6 rounded-2xl border border-white/10 bg-black/30 p-5 text-sm">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <span className="text-xs text-stone-400">Service Format & Space:</span>
+                <span className="text-xs text-stone-400">Forma realizacji i przestrzeń:</span>
                 <div className="font-semibold text-[#d4af37]">
                   {completedOrder.mode === 'delivery'
-                    ? `Delivery to: ${completedOrder.deliveryAddress}`
-                    : `Pre-order (${completedOrder.bookingDate} ${completedOrder.bookingTime}) • ${completedOrder.spaceName}`}
+                    ? `Dostawa na adres: ${completedOrder.deliveryAddress}`
+                    : `Zamówienie do stolika (${completedOrder.bookingDate} ${completedOrder.bookingTime}) • ${completedOrder.spaceName}`}
                 </div>
               </div>
               <div>
-                <span className="text-xs text-stone-400">Guest / Recipient:</span>
+                <span className="text-xs text-stone-400">Gość / Odbiorca:</span>
                 <div className="font-medium text-white">
                   {completedOrder.recipientName} ({completedOrder.recipientPhone})
                 </div>
@@ -404,7 +499,7 @@ export default function CartPage() {
 
             <div className="mt-5 border-t border-white/10 pt-4">
               <div className="text-xs font-semibold tracking-wider text-stone-400 uppercase">
-                Order Item Details
+                Szczegóły zamówionych dań
               </div>
               <div className="mt-3 space-y-2.5">
                 {completedOrder.items.map((item) => (
@@ -418,7 +513,7 @@ export default function CartPage() {
                       </span>
                       {item.note && (
                         <p className="text-[11px] italic text-stone-400">
-                          Note: {item.note}
+                          Uwaga: {item.note}
                         </p>
                       )}
                     </div>
@@ -432,18 +527,18 @@ export default function CartPage() {
 
             <div className="mt-5 space-y-1.5 border-t border-white/10 pt-4 text-xs">
               <div className="flex justify-between text-stone-400">
-                <span>Dishes Subtotal:</span>
+                <span>Suma za dania:</span>
                 <span>{formatVND(completedOrder.subtotal)}</span>
               </div>
               {completedOrder.roomSurchargeFee > 0 && (
                 <div className="flex justify-between text-stone-300">
-                  <span>Room Surcharge ({completedOrder.spaceName}):</span>
+                  <span>Opłata za salę ({completedOrder.spaceName}):</span>
                   <span>+{formatVND(completedOrder.roomSurchargeFee)}</span>
                 </div>
               )}
-              <div className="flex justify-between pt-2 text-base font-bold text-white">
-                <span>Total Due ({completedOrder.paymentMethodLabel}):</span>
-                <span className="text-[#d4af37]">
+              <div className="flex justify-between gap-3 pt-2 text-base font-bold text-white">
+                <span>Łącznie do zapłaty ({completedOrder.paymentMethodLabel}):</span>
+                <span className="shrink-0 text-[#d4af37]">
                   {formatVND(completedOrder.finalTotal)}
                 </span>
               </div>
@@ -456,21 +551,21 @@ export default function CartPage() {
               className="flex items-center gap-2 rounded-full border border-[#d4af37]/60 bg-[#d4af37]/15 px-7 py-3.5 text-xs font-bold text-[#d4af37] transition hover:bg-[#d4af37] hover:text-[#0c0a09]"
             >
               <Search className="h-4 w-4" />
-              <span>Track Order Status</span>
+              <span>Sprawdź status zamówienia</span>
             </Link>
             <Link
               to="/menu"
               onClick={() => setCompletedOrder(null)}
               className="rounded-full bg-[#d4af37] px-7 py-3.5 text-xs font-bold text-[#0c0a09] shadow-lg transition hover:bg-[#e5c349]"
             >
-              Order More Dishes
+              Zamów więcej dań
             </Link>
             <Link
               to="/"
               onClick={() => setCompletedOrder(null)}
               className="rounded-full border border-white/15 bg-white/5 px-7 py-3.5 text-xs font-semibold text-stone-200 hover:bg-white/10"
             >
-              Back to Home
+              Powrót na stronę główną
             </Link>
           </div>
         </div>
@@ -484,10 +579,10 @@ export default function CartPage() {
         <div className="flex flex-col items-center justify-center space-y-4 py-20 text-center">
           <Loader2 className="h-10 w-10 animate-spin text-[#d4af37]" />
           <h2 className="font-serif-luxury text-2xl font-bold text-white">
-            Retrieving Live Culinary Details...
+            Pobieranie aktualnych szczegółów menu...
           </h2>
           <p className="max-w-md text-xs text-stone-400">
-            Fetching real-time prices, ingredients, and chef availability from the Ordeno database.
+            Sprawdzamy bieżące ceny, składniki i dostępność dań w bazie restauracji Ordeno.
           </p>
         </div>
       </div>
@@ -502,10 +597,10 @@ export default function CartPage() {
             <ShoppingBag className="h-10 w-10" />
           </div>
           <h1 className="mt-6 font-serif-luxury text-3xl font-bold text-white">
-            Your Dining Cart is Empty
+            Twój koszyk jest pusty
           </h1>
           <p className="mx-auto mt-2 max-w-md text-sm text-stone-400">
-            You have not selected any dishes yet. Discover our Imperial Sashimi Boat, Wagyu A5 Hotpot, or signature Haute Banquets at Ordeno.
+            Nie wybrano jeszcze żadnych dań. Odkryj naszą Cesarską Łódź Sashimi, Hotpot z wołowiną Wagyu A5 oraz autorskie zestawy bankietowe w Ordeno.
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-4">
             <Link
@@ -513,14 +608,14 @@ export default function CartPage() {
               className="flex items-center gap-2 rounded-full bg-[#d4af37] px-7 py-3.5 text-sm font-bold text-[#0c0a09] shadow-lg shadow-[#d4af37]/20 transition hover:bg-[#e5c349]"
             >
               <UtensilsCrossed className="h-4 w-4" />
-              <span>Explore Culinary Menu</span>
+              <span>Poznaj menu kulinarne</span>
             </Link>
             <Link
               to="/booking"
               className="flex items-center gap-2 rounded-full border border-[#d4af37]/40 bg-white/5 px-7 py-3.5 text-sm font-semibold text-white transition hover:border-[#d4af37]"
             >
               <CalendarCheck className="h-4 w-4 text-[#d4af37]" />
-              <span>Book Table & VIP Suite</span>
+              <span>Zarezerwuj stolik i salę VIP</span>
             </Link>
           </div>
         </div>
@@ -533,10 +628,10 @@ export default function CartPage() {
       <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
           <span className="text-xs font-semibold tracking-widest text-[#d4af37] uppercase">
-            Cart & Order Confirmation
+            Koszyk i potwierdzenie zamówienia
           </span>
           <h1 className="mt-1 font-serif-luxury text-3xl font-bold text-white sm:text-4xl">
-            Selected Menu ({cartItems.reduce((s, i) => s + i.quantity, 0)} portions)
+            Wybrane menu (porcji: {cartItems.reduce((s, i) => s + i.quantity, 0)})
           </h1>
         </div>
 
@@ -545,7 +640,7 @@ export default function CartPage() {
             to="/menu"
             className="rounded-full border border-white/15 bg-white/5 px-4 py-2 text-xs font-semibold text-stone-200 hover:border-[#d4af37]"
           >
-            + Add more dishes
+            + Dodaj więcej dań
           </Link>
           <button
             type="button"
@@ -553,7 +648,7 @@ export default function CartPage() {
             className="flex items-center gap-1.5 rounded-full border border-rose-500/30 bg-rose-500/10 px-4 py-2 text-xs font-semibold text-rose-300 hover:bg-rose-500/20"
           >
             <Trash2 className="h-3.5 w-3.5" />
-            <span>Clear cart</span>
+            <span>Wyczyść koszyk</span>
           </button>
         </div>
       </div>
@@ -588,7 +683,7 @@ export default function CartPage() {
                       type="button"
                       onClick={() => removeItemFromCart(item.cartItemId)}
                       className="text-stone-500 transition hover:text-rose-400"
-                      title="Remove dish"
+                      title="Usuń danie"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
@@ -596,7 +691,7 @@ export default function CartPage() {
 
                   {item.note && (
                     <p className="text-xs italic text-stone-400">
-                      Chef note: “{item.note}”
+                      Uwaga dla kuchni: „{item.note}”
                     </p>
                   )}
 
@@ -630,7 +725,7 @@ export default function CartPage() {
                         {formatVND(item.dish.price * item.quantity)}
                       </div>
                       <div className="text-[11px] text-stone-500">
-                        {formatVND(item.dish.price)} / portion
+                        {formatVND(item.dish.price)} / porcja
                       </div>
                     </div>
                   </div>
@@ -644,7 +739,7 @@ export default function CartPage() {
             <div className="rounded-3xl border border-[#d4af37]/25 bg-[#14110e] p-6">
               <div className="flex items-center gap-2 text-xs font-semibold tracking-wider text-[#d4af37] uppercase">
                 <Sparkles className="h-4 w-4" />
-                Recommended Beverages & Desserts for Your Feast
+                Polecane napoje i desery do Twojej uczty
               </div>
               <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
                 {recommendedDishes.map((rec) => {
@@ -659,16 +754,13 @@ export default function CartPage() {
                     >
                       <div>
                         <img
-                          src={
-                            rec.image_url ||
-                            'https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?auto=format&fit=crop&w=400&q=80'
-                          }
+                          src={rec.image_url}
                           alt={rec.name}
                           decoding="async"
                           className="h-24 w-full rounded-xl object-cover"
                         />
                         <div className="mt-2 text-[10px] text-stone-400">
-                          {rec.category_name || 'Beverages & Desserts'}
+                          {rec.category_name}
                         </div>
                         <h4 className="mt-0.5 line-clamp-2 text-xs font-bold text-white">
                           {rec.name}
@@ -684,7 +776,7 @@ export default function CartPage() {
                           className="flex items-center gap-1 rounded-full bg-[#d4af37]/20 px-2.5 py-1 text-[11px] font-bold text-[#d4af37] hover:bg-[#d4af37] hover:text-[#0c0a09]"
                         >
                           <Plus className="h-3 w-3" />
-                          Add
+                          Dodaj
                         </button>
                       </div>
                     </div>
@@ -697,11 +789,11 @@ export default function CartPage() {
 
         {/* Right 5 Columns: Service Format, Room Selection, Customer Info & Checkout */}
         <form onSubmit={handleCheckout} className="space-y-6 lg:col-span-5">
-          <div className="space-y-6 rounded-3xl border border-[#d4af37]/40 bg-gradient-to-b from-[#1b1611] to-[#120f0c] p-6 shadow-2xl transform-gpu">
+          <div className="space-y-6 rounded-3xl border border-[#d4af37]/40 bg-gradient-to-b from-[#1b1611] to-[#120f0c] p-6 shadow-2xl">
             {/* 1. Service Format (Only 2 options: Pre-order Table & Delivery) */}
             <div>
               <label className="block text-xs font-semibold tracking-wider text-[#d4af37] uppercase">
-                1. Service Format
+                1. Forma realizacji
               </label>
               <div className="mt-3 grid grid-cols-2 gap-2.5">
                 <button
@@ -714,7 +806,7 @@ export default function CartPage() {
                   }`}
                 >
                   <CalendarCheck className="mb-1 h-4 w-4 text-[#d4af37]" />
-                  Pre-order Table
+                  Zamówienie do stolika
                 </button>
                 <button
                   type="button"
@@ -726,7 +818,7 @@ export default function CartPage() {
                   }`}
                 >
                   <Truck className="mb-1 h-4 w-4 text-[#d4af37]" />
-                  Delivery (Ship)
+                  Dostawa
                 </button>
               </div>
             </div>
@@ -737,10 +829,10 @@ export default function CartPage() {
                 <div className="flex items-center justify-between">
                   <label className="flex items-center gap-1.5 text-xs font-semibold tracking-wider text-[#d4af37] uppercase">
                     <Building2 className="h-4 w-4" />
-                    2. Select Room / Space Type
+                    2. Wybierz typ sali / przestrzeni
                   </label>
                   <span className="text-[11px] text-stone-400">
-                    {spaceTypes.length} space types
+                    Typy sal: {spaceTypes.length}
                   </span>
                 </div>
 
@@ -755,7 +847,7 @@ export default function CartPage() {
                   </div>
                 ) : spaceTypes.length === 0 ? (
                   <div className="mt-3 rounded-xl border border-white/10 bg-black/25 p-4 text-center text-xs text-stone-400">
-                    No room types available.
+                    Brak dostępnych typów sal.
                   </div>
                 ) : (
                   <div className="mt-3 space-y-2.5">
@@ -779,18 +871,18 @@ export default function CartPage() {
                             <span className="shrink-0 text-[11px] font-semibold text-[#d4af37]">
                               {surcharge > 0
                                 ? `+${formatVND(surcharge)}`
-                                : 'Free room fee'}
+                                : 'Bez opłaty za salę'}
                             </span>
                           </div>
                           <div className="mt-1 flex items-center justify-between text-[11px] text-stone-400">
                             <span className="flex items-center gap-1">
                               <Users className="h-3 w-3 text-stone-500" />
                               {space.capacity ||
-                                `${space.min_capacity}–${space.max_capacity} guests`}
+                                `${space.min_capacity}–${space.max_capacity} gości`}
                             </span>
                             {active && (
                               <span className="font-bold text-[#d4af37]">
-                                ✓ Selected
+                                ✓ Wybrano
                               </span>
                             )}
                           </div>
@@ -801,27 +893,27 @@ export default function CartPage() {
                 )}
 
                 {/* Date, Time & Guests for Pre-order */}
-                <div className="mt-4 grid grid-cols-3 gap-2.5">
-                  <div>
+                <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <div className="min-w-0">
                     <label className="block text-[11px] text-stone-400">
-                      Date *
+                      Data *
                     </label>
                     <input
                       type="date"
                       min={todayStr}
                       value={bookingDate}
                       onChange={(e) => setBookingDate(e.target.value)}
-                      className="mt-1 w-full rounded-xl border border-white/15 bg-black/40 px-2.5 py-2 text-xs text-white focus:border-[#d4af37] focus:outline-none"
+                      className="mt-1 w-full min-w-0 rounded-xl border border-white/15 bg-black/40 px-2.5 py-2 text-xs text-white focus:border-[#d4af37] focus:outline-none"
                     />
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <label className="block text-[11px] text-stone-400">
-                      Time *
+                      Godzina *
                     </label>
                     <select
                       value={bookingTime}
                       onChange={(e) => setBookingTime(e.target.value)}
-                      className="mt-1 w-full rounded-xl border border-white/15 bg-black/40 px-2.5 py-2 text-xs text-white focus:border-[#d4af37] focus:outline-none"
+                      className="mt-1 w-full min-w-0 rounded-xl border border-white/15 bg-black/40 px-2.5 py-2 text-xs text-white focus:border-[#d4af37] focus:outline-none"
                     >
                       {TIME_SLOTS.map((t) => (
                         <option key={t} value={t} className="bg-[#14110e]">
@@ -830,9 +922,9 @@ export default function CartPage() {
                       ))}
                     </select>
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <label className="block text-[11px] text-stone-400">
-                      Guests *
+                      Goście *
                     </label>
                     <input
                       type="number"
@@ -840,7 +932,7 @@ export default function CartPage() {
                       max={100}
                       value={guestAdults}
                       onChange={(e) => setGuestAdults(e.target.value)}
-                      className="mt-1 w-full rounded-xl border border-white/15 bg-black/40 px-2.5 py-2 text-xs text-white focus:border-[#d4af37] focus:outline-none"
+                      className="mt-1 w-full min-w-0 rounded-xl border border-white/15 bg-black/40 px-2.5 py-2 text-xs text-white focus:border-[#d4af37] focus:outline-none"
                     />
                   </div>
                 </div>
@@ -851,48 +943,112 @@ export default function CartPage() {
             <div className="border-t border-white/10 pt-5">
               <label className="block text-xs font-semibold tracking-wider text-[#d4af37] uppercase">
                 {orderMode === 'delivery'
-                  ? '2. Delivery Recipient & Address'
-                  : '3. Guest Contact Information'}
+                  ? '2. Odbiorca i adres dostawy'
+                  : '3. Dane kontaktowe gościa'}
               </label>
 
               <div className="mt-3 space-y-2.5">
                 <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                  <div className="min-w-0">
+                    <label className="mb-1 block text-[11px] font-medium text-stone-300">
+                      Imię i nazwisko *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={recipientName}
+                      onChange={(e) => setRecipientName(e.target.value)}
+                      placeholder="Jan Kowalski"
+                      className="w-full min-w-0 rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-xs text-white placeholder-stone-500 focus:border-[#d4af37] focus:outline-none"
+                    />
+                  </div>
+                  <div className="min-w-0">
+                    <label className="mb-1 block text-[11px] font-medium text-stone-300">
+                      Numer telefonu *
+                    </label>
+                    <input
+                      type="tel"
+                      required
+                      value={recipientPhone}
+                      onChange={(e) => setRecipientPhone(e.target.value)}
+                      placeholder="+48 501 234 567"
+                      className="w-full min-w-0 rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-xs text-white placeholder-stone-500 focus:border-[#d4af37] focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-[11px] font-medium text-stone-300">
+                    Adres e-mail *
+                  </label>
                   <input
-                    type="text"
+                    type="email"
                     required
-                    value={recipientName}
-                    onChange={(e) => setRecipientName(e.target.value)}
-                    placeholder="Full name *"
-                    className="rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-xs text-white placeholder-stone-500 focus:border-[#d4af37] focus:outline-none"
-                  />
-                  <input
-                    type="tel"
-                    required
-                    value={recipientPhone}
-                    onChange={(e) => setRecipientPhone(e.target.value)}
-                    placeholder="Phone number *"
-                    className="rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-xs text-white placeholder-stone-500 focus:border-[#d4af37] focus:outline-none"
+                    value={recipientEmail}
+                    onChange={(e) => setRecipientEmail(e.target.value)}
+                    placeholder="gosc@email.pl"
+                    className="w-full min-w-0 rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-xs text-white placeholder-stone-500 focus:border-[#d4af37] focus:outline-none"
                   />
                 </div>
 
-                <input
-                  type="email"
-                  required
-                  value={recipientEmail}
-                  onChange={(e) => setRecipientEmail(e.target.value)}
-                  placeholder="Customer email (e.g. guest@email.com) *"
-                  className="w-full rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-xs text-white placeholder-stone-500 focus:border-[#d4af37] focus:outline-none"
-                />
-
                 {orderMode === 'delivery' && (
-                  <input
-                    type="text"
-                    required
-                    value={deliveryAddress}
-                    onChange={(e) => setDeliveryAddress(e.target.value)}
-                    placeholder="Detailed delivery address in Ho Chi Minh City *"
-                    className="w-full rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-xs text-white placeholder-stone-500 focus:border-[#d4af37] focus:outline-none"
-                  />
+                  <div className="space-y-3 pt-2">
+                    {paymentMethod === 'online' && onlineProvider === 'payu' && (
+                      <div className="space-y-2">
+                        <label className="block text-xs font-semibold tracking-wider text-[#d4af37] uppercase">
+                          Rodzaj transportu (PayU / Stuart) *
+                        </label>
+                        <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-3 xl:grid-cols-5">
+                          {TRANSPORT_TYPE_OPTIONS.map((opt) => {
+                            const IconComponent = opt.icon;
+                            const isSelected = transportType === opt.value;
+                            return (
+                              <button
+                                key={opt.value}
+                                type="button"
+                                onClick={() => setTransportType(opt.value)}
+                                className={`flex flex-col items-center justify-center gap-1.5 rounded-xl border px-2 py-2.5 text-[11px] font-semibold transition ${
+                                  isSelected
+                                    ? 'border-[#d4af37] bg-[#d4af37]/15 text-white shadow-sm'
+                                    : 'border-white/15 bg-black/40 text-stone-300 hover:border-white/30 hover:text-white'
+                                }`}
+                              >
+                                <IconComponent
+                                  className={`h-4 w-4 ${
+                                    isSelected ? 'text-[#d4af37]' : 'text-stone-400'
+                                  }`}
+                                />
+                                <span>{opt.label}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+                    <label className="block text-xs font-semibold tracking-wider text-[#d4af37] uppercase">
+                      Lokalizacja dostawy i mapa trasy
+                    </label>
+                    <DeliveryMapPicker
+                      restaurantPosition={restaurantInfo?.location}
+                      restaurantName={restaurantInfo?.restaurant_name}
+                      restaurantAddress={restaurantInfo?.restaurant_address}
+                      customerPhone={recipientPhone}
+                      transportType={
+                        paymentMethod === 'online' && onlineProvider === 'payu'
+                          ? transportType
+                          : ''
+                      }
+                      onDeliveryInfoChange={handleDeliveryInfoChange}
+                    />
+                    <input
+                      type="text"
+                      required
+                      value={deliveryAddress}
+                      onChange={(e) => setDeliveryAddress(e.target.value)}
+                      placeholder="Dokładny adres dostawy (ulica, numer domu, mieszkanie)... *"
+                      className="w-full rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-xs text-white placeholder-stone-500 focus:border-[#d4af37] focus:outline-none"
+                    />
+                  </div>
                 )}
 
                 <input
@@ -901,92 +1057,144 @@ export default function CartPage() {
                   onChange={(e) => setOrderNote(e.target.value)}
                   placeholder={
                     orderMode === 'delivery'
-                      ? 'Delivery note (e.g. Call upon arrival at lobby)...'
-                      : 'Table / special requests (optional)...'
+                      ? 'Uwagi do dostawy (np. Proszę zadzwonić przy wejściu)...'
+                      : 'Uwagi do stolika / życzenia specjalne (opcjonalnie)...'
                   }
                   className="w-full rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-xs text-white placeholder-stone-500 focus:border-[#d4af37] focus:outline-none"
                 />
               </div>
             </div>
 
-            {/* Payment Method (Only 2 options: Pay at Table & Pay by Card; Delivery requires Card) */}
+            {/* Payment Method (Only required for Delivery; Pre-order Table uses phone confirmation) */}
             <div className="border-t border-white/10 pt-5">
-              <div className="flex items-center justify-between">
-                <label className="block text-xs font-semibold tracking-wider text-[#d4af37] uppercase">
-                  {orderMode === 'delivery'
-                    ? '3. Payment Method'
-                    : '4. Payment Method'}
-                </label>
-                {orderMode === 'delivery' && (
-                  <span className="text-[11px] font-medium text-amber-300">
-                    Electronic card payment required for delivery
-                  </span>
-                )}
-              </div>
-              <div className="mt-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                {[
-                  {
-                    id: 'at-table',
-                    label: 'Pay at Table',
-                    icon: UtensilsCrossed,
-                    disabled: orderMode === 'delivery',
-                  },
-                  {
-                    id: 'card',
-                    label: 'Pay by Card',
-                    icon: CreditCard,
-                    disabled: false,
-                  },
-                ].map((pm) => {
-                  const Icon = pm.icon;
-                  const isSelected = paymentMethod === pm.id;
-                  return (
+              {orderMode !== 'delivery' ? (
+                <div className="rounded-2xl border border-[#d4af37]/30 bg-[#d4af37]/10 p-4">
+                  <div className="flex items-start gap-3">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#d4af37]/20 text-[#d4af37]">
+                      <PhoneCall className="h-4 w-4" />
+                    </div>
+                    <div className="space-y-1">
+                      <div className="text-xs font-bold tracking-wider text-[#d4af37] uppercase">
+                        4. Potwierdzenie rezerwacji
+                      </div>
+                      <p className="text-xs leading-relaxed text-stone-200">
+                        Zamówienia z wyprzedzeniem do stolika nie wymagają płatności z góry. Po wysłaniu zgłoszenia nasza obsługa wkrótce zadzwoni, aby potwierdzić rezerwację oraz wybrane menu.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <div className="flex flex-wrap items-center justify-between gap-1">
+                    <label className="block text-xs font-semibold tracking-wider text-[#d4af37] uppercase">
+                      3. Metoda płatności
+                    </label>
+                    <span className="text-[11px] font-medium text-amber-300">
+                      Dla dostawy wymagana jest płatność online
+                    </span>
+                  </div>
+                  <div className="mt-2.5">
                     <button
                       type="button"
-                      key={pm.id}
-                      disabled={pm.disabled}
-                      onClick={() => !pm.disabled && setPaymentMethod(pm.id)}
-                      className={`flex items-center justify-center gap-2 rounded-xl border p-3 text-xs font-semibold transition ${
-                        pm.disabled
-                          ? 'cursor-not-allowed border-white/5 bg-black/15 text-stone-600 opacity-50'
-                          : isSelected
-                            ? 'border-[#d4af37] bg-[#d4af37]/15 text-white shadow-sm'
-                            : 'border-white/10 bg-black/25 text-stone-400 hover:border-white/25 hover:text-stone-200'
-                      }`}
+                      onClick={() => {
+                        setPaymentMethod('online');
+                        setOnlineProvider('payu');
+                        setOnlineDropdownOpen((prev) => !prev);
+                      }}
+                      className="flex w-full items-center justify-between rounded-xl border border-[#d4af37] bg-[#d4af37]/15 px-4 py-3 text-xs font-semibold text-white shadow-sm transition"
                     >
-                      <Icon
-                        className={`h-4 w-4 ${
-                          pm.disabled ? 'text-stone-600' : 'text-[#d4af37]'
+                      <span className="flex items-center gap-2">
+                        <CreditCard className="h-4 w-4 text-[#d4af37]" />
+                        <span>Płatność online</span>
+                      </span>
+                      <ChevronDown
+                        className={`h-3.5 w-3.5 text-[#d4af37] transition-transform duration-200 ${
+                          onlineDropdownOpen ? 'rotate-180' : ''
                         }`}
                       />
-                      <span>{pm.label}</span>
                     </button>
-                  );
-                })}
-              </div>
+                  </div>
+
+                  {onlineDropdownOpen && (
+                    <div className="mt-2.5 rounded-xl border border-[#d4af37]/30 bg-black/40 p-2 space-y-1.5">
+                      {[
+                        {
+                          id: 'payu',
+                          label: 'PayU',
+                          description: 'Bezpieczna płatność online przez PayU',
+                        },
+                      ].map((provider) => {
+                        const isSelected = onlineProvider === provider.id;
+                        return (
+                          <button
+                            type="button"
+                            key={provider.id}
+                            onClick={() => {
+                              setOnlineProvider(provider.id);
+                            }}
+                            className={`flex w-full items-center justify-between rounded-lg border px-3 py-2.5 text-left text-xs transition ${
+                              isSelected
+                                ? 'border-[#d4af37] bg-[#d4af37]/15 text-white'
+                                : 'border-white/10 bg-black/25 text-stone-300 hover:border-white/25'
+                            }`}
+                          >
+                            <div className="flex items-center gap-2.5">
+                              <Wallet className="h-4 w-4 text-[#d4af37]" />
+                              <div>
+                                <div className="font-semibold text-white">{provider.label}</div>
+                                <div className="text-[10px] text-stone-400">
+                                  {provider.description}
+                                </div>
+                              </div>
+                            </div>
+                            {isSelected && <Check className="h-4 w-4 text-[#d4af37]" />}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </>
+              )}
             </div>
 
             {/* Breakdown */}
             <div className="space-y-2.5 border-t border-white/10 pt-5 text-sm">
               <div className="flex justify-between text-stone-300">
-                <span>Dishes Subtotal ({cartItems.length} items):</span>
+                <span>Suma za dania (poz.: {cartItems.length}):</span>
                 <span className="font-semibold">{formatVND(subtotal)}</span>
               </div>
 
               {orderMode !== 'delivery' && selectedSpace && (
                 <div className="flex justify-between text-xs text-stone-300">
-                  <span>Space ({selectedSpace.name}):</span>
+                  <span>Przestrzeń ({selectedSpace.name}):</span>
                   <span className="font-semibold text-[#d4af37]">
                     {roomSurchargeFee > 0
                       ? `+${formatVND(roomSurchargeFee)}`
-                      : 'Free room fee'}
+                      : 'Bez opłaty za salę'}
+                  </span>
+                </div>
+              )}
+
+              {orderMode === 'delivery' && (
+                <div className="flex items-start justify-between gap-3 text-xs text-stone-300">
+                  <span>
+                    Koszt dostawy ({deliveryInfo?.distanceKm || 0} km • ~{deliveryInfo?.durationMin || 15} min):
+                  </span>
+                  <span className="text-right font-semibold text-[#d4af37]">
+                    {deliveryInfo?.isDeliverable === false ? (
+                      <span className="text-rose-400">{deliveryInfo?.errorMessage || 'Niedostępna'}</span>
+                    ) : !deliveryInfo?.isConfirmed ? (
+                      <span className="text-stone-400 font-normal">Oczekuje na potwierdzenie lokalizacji</span>
+                    ) : (
+                      `+${formatVND(shippingFeeAmount)}`
+                    )}
                   </span>
                 </div>
               )}
 
               <div className="flex items-baseline justify-between border-t border-white/10 pt-3">
                 <span className="font-serif-luxury text-lg font-bold text-white">
-                  Total Due:
+                  Łącznie do zapłaty:
                 </span>
                 <span className="font-serif-luxury text-2xl font-bold text-[#d4af37]">
                   {formatVND(finalTotal)}
@@ -1003,17 +1211,25 @@ export default function CartPage() {
 
             <button
               type="submit"
-              disabled={submittingOrder}
+              disabled={
+                submittingOrder ||
+                (orderMode === 'delivery' &&
+                  (!deliveryInfo?.isConfirmed || deliveryInfo?.isDeliverable === false))
+              }
               className="flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#d4af37] to-[#b8860b] py-4 text-sm font-bold text-[#0c0a09] shadow-xl shadow-[#d4af37]/25 transition hover:scale-[1.01] hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {submittingOrder ? (
                 <>
                   <Loader2 className="h-5 w-5 animate-spin" />
-                  <span>Submitting Order...</span>
+                  <span>Wysyłanie zamówienia...</span>
                 </>
+              ) : orderMode === 'delivery' && !deliveryInfo?.isConfirmed ? (
+                <span>Najpierw potwierdź lokalizację dostawy</span>
+              ) : orderMode === 'delivery' && deliveryInfo?.isDeliverable === false ? (
+                <span>{deliveryInfo?.errorMessage}</span>
               ) : (
                 <>
-                  <span>Confirm Order Now</span>
+                  <span>Potwierdź zamówienie</span>
                   <ArrowRight className="h-5 w-5" />
                 </>
               )}

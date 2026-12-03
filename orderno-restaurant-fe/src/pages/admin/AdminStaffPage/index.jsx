@@ -33,13 +33,13 @@ import { useAdminAuth } from '../../../context';
 import { formatVND } from '../../../utils';
 
 const ROLE_OPTIONS = [
-  { value: 'ALL', label: 'All Roles' },
+  { value: 'ALL', label: 'Wszystkie role' },
   { value: 'SUPER_ADMIN', label: 'Super Admin' },
-  { value: 'ADMIN', label: 'Administrator (Admin)' },
-  { value: 'MANAGER', label: 'Restaurant Manager' },
-  { value: 'CHEF', label: 'Head Chef' },
-  { value: 'WAITER', label: 'Service Staff (Waiter)' },
-  { value: 'CASHIER', label: 'Cashier' },
+  { value: 'ADMIN', label: 'Administrator' },
+  { value: 'MANAGER', label: 'Menedżer restauracji' },
+  { value: 'CHEF', label: 'Szef kuchni' },
+  { value: 'WAITER', label: 'Kelner / Obsługa' },
+  { value: 'CASHIER', label: 'Kasjer' },
 ];
 
 
@@ -80,7 +80,7 @@ export default function AdminStaffPage() {
       phone: '',
       password: '',
       role: 'WAITER',
-      salary: '12000000',
+      salary: '6500',
       status: 'ACTIVE',
       avatar_url:
         'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80',
@@ -117,7 +117,7 @@ export default function AdminStaffPage() {
       setStaffList(Array.isArray(staffRes) ? staffRes : staffRes?.data || []);
       setStats(statsRes?.data || statsRes || null);
     } catch (err) {
-      setErrorMsg(err.message || 'Failed to load staff directory');
+      setErrorMsg(err.message || 'Nie udało się wczytać listy personelu');
     } finally {
       setLoading(false);
     }
@@ -145,7 +145,7 @@ export default function AdminStaffPage() {
       phone: '',
       password: '',
       role: 'WAITER',
-      salary: '12000000',
+      salary: '6500',
       status: 'ACTIVE',
       avatar_url:
         'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80',
@@ -198,20 +198,20 @@ export default function AdminStaffPage() {
         payload.username = values.username.trim();
         payload.password = values.password;
         await staffAPI.create(payload);
-        showToast(`Staff member "${payload.full_name}" created successfully!`);
+        showToast(`Pracownik „${payload.full_name}” został pomyślnie dodany!`);
       } else {
         // Update existing
         if (values.password && values.password.trim()) {
           payload.password = values.password.trim();
         }
         await staffAPI.update(editingStaff.id, payload);
-        showToast(`Staff profile "${payload.full_name}" updated successfully!`);
+        showToast(`Profil pracownika „${payload.full_name}” został pomyślnie zaktualizowany!`);
       }
 
       handleCloseModal();
       fetchStaffData();
     } catch (err) {
-      setModalError(err.message || 'Failed to save staff member');
+      setModalError(err.message || 'Nie udało się zapisać danych pracownika');
     }
   };
 
@@ -220,10 +220,12 @@ export default function AdminStaffPage() {
     const nextStatus = staff.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE';
     try {
       await staffAPI.updateStatus(staff.id, nextStatus);
-      showToast(`Status for ${staff.full_name} updated to ${nextStatus}`);
+      showToast(
+        `Status pracownika ${staff.full_name} zmieniono na: ${nextStatus === 'ACTIVE' ? 'Aktywny' : 'Nieaktywny'}`
+      );
       fetchStaffData();
     } catch (err) {
-      showToast(err.message || 'Failed to update status', 'error');
+      showToast(err.message || 'Nie udało się zaktualizować statusu', 'error');
     }
   };
 
@@ -233,11 +235,11 @@ export default function AdminStaffPage() {
     setDeleting(true);
     try {
       await staffAPI.delete(deleteConfirmStaff.id);
-      showToast(`Account "${deleteConfirmStaff.full_name}" has been deactivated`);
+      showToast(`Konto „${deleteConfirmStaff.full_name}” zostało dezaktywowane`);
       setDeleteConfirmStaff(null);
       fetchStaffData();
     } catch (err) {
-      showToast(err.message || 'Failed to remove staff member', 'error');
+      showToast(err.message || 'Nie udało się usunąć pracownika', 'error');
     } finally {
       setDeleting(false);
     }
@@ -257,28 +259,28 @@ export default function AdminStaffPage() {
         return (
           <span className="inline-flex items-center gap-1 rounded-full border border-blue-500/40 bg-blue-500/15 px-2.5 py-0.5 text-[11px] font-bold text-blue-300">
             <Shield className="h-3 w-3" />
-            Admin
+            Administrator
           </span>
         );
       case 'MANAGER':
         return (
           <span className="inline-flex items-center gap-1 rounded-full border border-[#d4af37]/40 bg-[#d4af37]/15 px-2.5 py-0.5 text-[11px] font-bold text-[#f5d77f]">
             <Briefcase className="h-3 w-3" />
-            Manager
+            Menedżer
           </span>
         );
       case 'CHEF':
         return (
           <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-bold text-amber-300">
             <ChefHat className="h-3 w-3" />
-            Head Chef
+            Szef kuchni
           </span>
         );
       case 'CASHIER':
         return (
           <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold text-emerald-300">
             <Receipt className="h-3 w-3" />
-            Cashier
+            Kasjer
           </span>
         );
       case 'WAITER':
@@ -286,7 +288,7 @@ export default function AdminStaffPage() {
         return (
           <span className="inline-flex items-center gap-1 rounded-full border border-sky-500/40 bg-sky-500/15 px-2.5 py-0.5 text-[11px] font-bold text-sky-300">
             <Coffee className="h-3 w-3" />
-            Server
+            Kelner
           </span>
         );
     }
@@ -297,7 +299,7 @@ export default function AdminStaffPage() {
       {/* Toast Notification */}
       {toast && (
         <div
-          className={`fixed top-5 right-5 z-50 flex items-center gap-2 rounded-2xl border px-4 py-3 text-xs font-semibold shadow-2xl ${
+          className={`fixed top-5 left-4 right-4 sm:left-auto sm:right-6 sm:max-w-md z-50 flex items-center gap-2 rounded-2xl border px-4 py-3 text-xs font-semibold shadow-2xl ${
             toast.type === 'error'
               ? 'border-rose-500/40 bg-rose-950/90 text-rose-200'
               : 'border-[#d4af37]/40 bg-[#1b150f]/95 text-[#f5d77f]'
@@ -317,13 +319,13 @@ export default function AdminStaffPage() {
         <div>
           <div className="flex items-center gap-2 text-xs font-semibold tracking-wider text-[#d4af37] uppercase">
             <Users className="h-4 w-4" />
-            <span>Human Resource Management</span>
+            <span>Zarządzanie zasobami ludzkimi</span>
           </div>
           <h1 className="mt-1 font-serif-luxury text-2xl font-bold text-white sm:text-3xl">
-            Staff & Access Control
+            Personel i uprawnienia
           </h1>
           <p className="mt-1 text-xs text-stone-400">
-            Manage staff accounts, culinary team, servers, and branch allocations.
+            Zarządzaj kontami personelu, zespołem kuchni, obsługą sali i uprawnieniami.
           </p>
         </div>
 
@@ -331,7 +333,7 @@ export default function AdminStaffPage() {
           <button
             onClick={fetchStaffData}
             className="flex h-11 w-11 items-center justify-center rounded-2xl border border-white/10 bg-white/5 text-stone-300 transition hover:border-[#d4af37] hover:text-[#d4af37]"
-            title="Reload directory"
+            title="Odśwież listę"
           >
             <RotateCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
           </button>
@@ -341,7 +343,7 @@ export default function AdminStaffPage() {
             className="flex items-center gap-2 rounded-2xl bg-gradient-to-r from-[#d4af37] via-[#f5d77f] to-[#b8860b] px-5 py-3 text-xs font-bold text-[#0c0a09] shadow-lg shadow-[#d4af37]/20 transition hover:brightness-110 active:scale-95"
           >
             <UserPlus className="h-4 w-4" />
-            <span>+ Add New Staff</span>
+            <span>+ Dodaj pracownika</span>
           </button>
         </div>
       </div>
@@ -349,7 +351,7 @@ export default function AdminStaffPage() {
       {/* 2. STATISTIC SUMMARY CARDS */}
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
         <div className="rounded-2xl border border-white/10 bg-[#14110e] p-4 transition hover:border-[#d4af37]/40">
-          <span className="text-[11px] font-semibold text-stone-400">Total Staff</span>
+          <span className="text-[11px] font-semibold text-stone-400">Łączna liczba pracowników</span>
           <div className="mt-2 flex items-baseline justify-between">
             <span className="font-serif-luxury text-2xl font-bold text-white">
               {stats?.total ?? staffList.length}
@@ -359,7 +361,7 @@ export default function AdminStaffPage() {
         </div>
 
         <div className="rounded-2xl border border-emerald-500/20 bg-[#14110e] p-4 transition hover:border-emerald-500/40">
-          <span className="text-[11px] font-semibold text-emerald-400">Active on Duty</span>
+          <span className="text-[11px] font-semibold text-emerald-400">Aktywni w pracy</span>
           <div className="mt-2 flex items-baseline justify-between">
             <span className="font-serif-luxury text-2xl font-bold text-emerald-400">
               {stats?.active ?? staffList.filter((s) => s.status === 'ACTIVE').length}
@@ -369,7 +371,7 @@ export default function AdminStaffPage() {
         </div>
 
         <div className="rounded-2xl border border-[#d4af37]/30 bg-[#14110e] p-4 transition hover:border-[#d4af37]">
-          <span className="text-[11px] font-semibold text-[#d4af37]">Managers & Chefs</span>
+          <span className="text-[11px] font-semibold text-[#d4af37]">Menedżerowie i szefowie kuchni</span>
           <div className="mt-2 flex items-baseline justify-between">
             <span className="font-serif-luxury text-2xl font-bold text-[#f5d77f]">
               {(stats?.byRole?.MANAGER || 0) + (stats?.byRole?.CHEF || 0) ||
@@ -380,7 +382,7 @@ export default function AdminStaffPage() {
         </div>
 
         <div className="rounded-2xl border border-sky-500/20 bg-[#14110e] p-4 transition hover:border-sky-500/40">
-          <span className="text-[11px] font-semibold text-sky-400">Servers & Cashiers</span>
+          <span className="text-[11px] font-semibold text-sky-400">Kelnerzy i kasjerzy</span>
           <div className="mt-2 flex items-baseline justify-between">
             <span className="font-serif-luxury text-2xl font-bold text-sky-300">
               {(stats?.byRole?.WAITER || 0) + (stats?.byRole?.CASHIER || 0) ||
@@ -399,7 +401,7 @@ export default function AdminStaffPage() {
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by name, username, email, or phone..."
+            placeholder="Szukaj po imieniu, nazwie użytkownika, e-mailu lub telefonie..."
             className="w-full rounded-xl border border-white/10 bg-black/40 py-2.5 pr-4 pl-10 text-xs text-white placeholder-stone-500 focus:border-[#d4af37] focus:outline-none"
           />
         </div>
@@ -425,13 +427,13 @@ export default function AdminStaffPage() {
             className="rounded-xl border border-white/10 bg-black/40 px-3 py-2.5 text-xs font-medium text-stone-200 focus:border-[#d4af37] focus:outline-none"
           >
             <option value="ALL" className="bg-[#14110e]">
-              All Statuses
+              Wszystkie statusy
             </option>
             <option value="ACTIVE" className="bg-[#14110e]">
-              Active
+              Aktywny
             </option>
             <option value="INACTIVE" className="bg-[#14110e]">
-              Inactive
+              Nieaktywny
             </option>
           </select>
         </div>
@@ -450,12 +452,12 @@ export default function AdminStaffPage() {
           <table className="w-full text-left text-xs">
             <thead className="border-b border-white/10 bg-white/5 text-[11px] font-semibold text-stone-400 uppercase">
               <tr>
-                <th className="py-3.5 pr-4 pl-6">Staff Member</th>
-                <th className="px-4 py-3.5">Contact Info</th>
-                <th className="px-4 py-3.5">Role</th>
-                <th className="px-4 py-3.5">Base Salary</th>
+                <th className="py-3.5 pr-4 pl-6">Pracownik</th>
+                <th className="px-4 py-3.5">Dane kontaktowe</th>
+                <th className="px-4 py-3.5">Rola</th>
+                <th className="px-4 py-3.5">Wynagrodzenie bazowe</th>
                 <th className="px-4 py-3.5">Status</th>
-                <th className="py-3.5 pr-6 pl-4 text-right">Actions</th>
+                <th className="py-3.5 pr-6 pl-4 text-right">Akcje</th>
               </tr>
             </thead>
 
@@ -464,14 +466,14 @@ export default function AdminStaffPage() {
                 <tr>
                   <td colSpan={6} className="py-16 text-center text-stone-400">
                     <Loader2 className="mx-auto h-8 w-8 animate-spin text-[#d4af37]" />
-                    <p className="mt-2 text-xs">Loading staff directory...</p>
+                    <p className="mt-2 text-xs">Wczytywanie listy personelu...</p>
                   </td>
                 </tr>
               ) : staffList.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="py-16 text-center text-stone-400">
                     <Users className="mx-auto h-8 w-8 text-stone-600" />
-                    <p className="mt-2 text-xs">No staff members found matching criteria.</p>
+                    <p className="mt-2 text-xs">Nie znaleziono pracowników spełniających kryteria.</p>
                   </td>
                 </tr>
               ) : (
@@ -502,7 +504,7 @@ export default function AdminStaffPage() {
                               </span>
                               {isCurrent && (
                                 <span className="rounded bg-[#d4af37]/20 px-1.5 py-0.2 text-[9px] font-bold text-[#d4af37]">
-                                  You
+                                  Ty
                                 </span>
                               )}
                             </div>
@@ -549,14 +551,14 @@ export default function AdminStaffPage() {
                               ? 'bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500/25'
                               : 'bg-stone-500/15 text-stone-400 hover:bg-stone-500/25'
                           } disabled:opacity-50`}
-                          title="Click to toggle status"
+                          title="Kliknij, aby zmienić status"
                         >
                           <span
                             className={`h-1.5 w-1.5 rounded-full ${
                               isActive ? 'bg-emerald-400' : 'bg-stone-500'
                             }`}
                           />
-                          <span>{isActive ? 'Active' : 'Inactive'}</span>
+                          <span>{isActive ? 'Aktywny' : 'Nieaktywny'}</span>
                         </button>
                       </td>
 
@@ -566,7 +568,7 @@ export default function AdminStaffPage() {
                           <button
                             onClick={() => handleOpenEditModal(staff)}
                             className="rounded-lg border border-white/10 bg-white/5 p-1.5 text-stone-300 transition hover:border-[#d4af37] hover:text-[#d4af37]"
-                            title="Edit staff profile"
+                            title="Edytuj profil pracownika"
                           >
                             <Edit2 className="h-3.5 w-3.5" />
                           </button>
@@ -575,7 +577,7 @@ export default function AdminStaffPage() {
                             <button
                               onClick={() => setDeleteConfirmStaff(staff)}
                               className="rounded-lg border border-rose-500/20 bg-rose-500/10 p-1.5 text-rose-300 transition hover:bg-rose-500/20"
-                              title="Deactivate account"
+                              title="Dezaktywuj konto"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                             </button>
@@ -609,12 +611,12 @@ export default function AdminStaffPage() {
                   </div>
                   <div>
                     <h3 className="font-serif-luxury text-xl font-bold text-white">
-                      {editingStaff ? 'Edit Staff Profile' : 'Add New Staff Member'}
+                      {editingStaff ? 'Edytuj profil pracownika' : 'Dodaj nowego pracownika'}
                     </h3>
                     <p className="text-xs text-stone-400">
                       {editingStaff
-                        ? `Update credentials & details for @${editingStaff.username}`
-                        : 'Enter employee credentials and assignment details'}
+                        ? `Zaktualizuj dane i uprawnienia dla @${editingStaff.username}`
+                        : 'Wprowadź dane pracownika i przypisaną rolę'}
                     </p>
                   </div>
                 </div>
@@ -638,12 +640,12 @@ export default function AdminStaffPage() {
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
                     <label className="block font-semibold text-stone-300">
-                      Full Name <span className="text-rose-400">*</span>
+                      Imię i nazwisko <span className="text-rose-400">*</span>
                     </label>
                     <input
                       type="text"
                       {...register('full_name')}
-                      placeholder="Alex Harrison"
+                      placeholder="Jan Kowalski"
                       className={`mt-1.5 w-full rounded-xl border bg-black/40 px-3.5 py-2.5 text-white transition focus:outline-none ${
                         errors.full_name
                           ? 'border-rose-500/80 focus:border-rose-500'
@@ -660,13 +662,13 @@ export default function AdminStaffPage() {
 
                   <div>
                     <label className="block font-semibold text-stone-300">
-                      Username <span className="text-rose-400">*</span>
+                      Nazwa użytkownika <span className="text-rose-400">*</span>
                     </label>
                     <input
                       type="text"
                       disabled={!!editingStaff}
                       {...register('username')}
-                      placeholder="alex_waiter"
+                      placeholder="jan_kelner"
                       className={`mt-1.5 w-full rounded-xl border bg-black/40 px-3.5 py-2.5 text-white transition disabled:opacity-60 focus:outline-none ${
                         errors.username
                           ? 'border-rose-500/80 focus:border-rose-500'
@@ -685,12 +687,12 @@ export default function AdminStaffPage() {
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
                     <label className="block font-semibold text-stone-300">
-                      Email Address <span className="text-rose-400">*</span>
+                      Adres e-mail <span className="text-rose-400">*</span>
                     </label>
                     <input
                       type="email"
                       {...register('email')}
-                      placeholder="alex@ordeno.vn"
+                      placeholder="jan@ordeno.pl"
                       className={`mt-1.5 w-full rounded-xl border bg-black/40 px-3.5 py-2.5 text-white transition focus:outline-none ${
                         errors.email
                           ? 'border-rose-500/80 focus:border-rose-500'
@@ -707,12 +709,12 @@ export default function AdminStaffPage() {
 
                   <div>
                     <label className="block font-semibold text-stone-300">
-                      Phone Number
+                      Numer telefonu
                     </label>
                     <input
                       type="tel"
                       {...register('phone')}
-                      placeholder="0901234567"
+                      placeholder="+48 600 123 456"
                       className={`mt-1.5 w-full rounded-xl border bg-black/40 px-3.5 py-2.5 text-white transition focus:outline-none ${
                         errors.phone
                           ? 'border-rose-500/80 focus:border-rose-500'
@@ -732,16 +734,16 @@ export default function AdminStaffPage() {
                   <div className="flex items-center justify-between">
                     <label className="block font-semibold text-stone-300">
                       {editingStaff
-                        ? 'New Password (Leave blank to keep unchanged)'
-                        : 'Initial Password *'}
+                        ? 'Nowe hasło (pozostaw puste, aby nie zmieniać)'
+                        : 'Hasło początkowe *'}
                     </label>
-                    <span className="text-[10px] text-stone-400">Minimum 6 characters</span>
+                    <span className="text-[10px] text-stone-400">Minimum 6 znaków</span>
                   </div>
                   <div className="relative mt-1.5">
                     <input
                       type={showPassword ? 'text' : 'password'}
                       {...register('password')}
-                      placeholder={editingStaff ? '•••••••• (unchanged)' : 'Staff@123'}
+                      placeholder={editingStaff ? '•••••••• (bez zmian)' : 'Staff@123'}
                       className={`w-full rounded-xl border bg-black/40 py-2.5 pr-10 pl-3.5 text-white transition focus:outline-none ${
                         errors.password
                           ? 'border-rose-500/80 focus:border-rose-500'
@@ -771,7 +773,7 @@ export default function AdminStaffPage() {
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                   <div>
                     <label className="block font-semibold text-stone-300">
-                      Assigned Role <span className="text-rose-400">*</span>
+                      Przypisana rola <span className="text-rose-400">*</span>
                     </label>
                     <select
                       {...register('role')}
@@ -785,19 +787,19 @@ export default function AdminStaffPage() {
                         Super Admin
                       </option>
                       <option value="ADMIN" className="bg-[#14110e]">
-                        Administrator (Admin)
+                        Administrator
                       </option>
                       <option value="MANAGER" className="bg-[#14110e]">
-                        Restaurant Manager
+                        Menedżer restauracji
                       </option>
                       <option value="CHEF" className="bg-[#14110e]">
-                        Head Chef
+                        Szef kuchni
                       </option>
                       <option value="WAITER" className="bg-[#14110e]">
-                        Service Staff (Waiter)
+                        Kelner / Obsługa
                       </option>
                       <option value="CASHIER" className="bg-[#14110e]">
-                        Cashier
+                        Kasjer
                       </option>
                     </select>
                     {errors.role && (
@@ -810,12 +812,14 @@ export default function AdminStaffPage() {
 
                   <div>
                     <label className="block font-semibold text-stone-300">
-                      Base Salary (VND)
+                      Wynagrodzenie bazowe (PLN)
                     </label>
                     <input
                       type="number"
+                      step="any"
+                      min="0"
                       {...register('salary')}
-                      placeholder="12000000"
+                      placeholder="5200"
                       className={`mt-1.5 w-full rounded-xl border bg-black/40 px-3.5 py-2.5 text-white transition focus:outline-none ${
                         errors.salary
                           ? 'border-rose-500/80 focus:border-rose-500'
@@ -832,7 +836,7 @@ export default function AdminStaffPage() {
 
                   <div>
                     <label className="block font-semibold text-stone-300">
-                      Account Status <span className="text-rose-400">*</span>
+                      Status konta <span className="text-rose-400">*</span>
                     </label>
                     <select
                       {...register('status')}
@@ -843,10 +847,10 @@ export default function AdminStaffPage() {
                       }`}
                     >
                       <option value="ACTIVE" className="bg-[#14110e]">
-                        Active on Duty
+                        Aktywny w pracy
                       </option>
                       <option value="INACTIVE" className="bg-[#14110e]">
-                        Inactive / Leave
+                        Nieaktywny / Urlop
                       </option>
                     </select>
                     {errors.status && (
@@ -860,7 +864,7 @@ export default function AdminStaffPage() {
 
                 <div>
                   <label className="block font-semibold text-stone-300">
-                    Avatar Image URL
+                    Adres URL zdjęcia profilowego
                   </label>
                   <input
                     type="url"
@@ -886,7 +890,7 @@ export default function AdminStaffPage() {
                     onClick={handleCloseModal}
                     className="rounded-full border border-white/15 px-5 py-2.5 font-semibold text-stone-300 hover:bg-white/5"
                   >
-                    Cancel
+                    Anuluj
                   </button>
                   <button
                     type="submit"
@@ -896,10 +900,10 @@ export default function AdminStaffPage() {
                     {modalSubmitting ? (
                       <>
                         <Loader2 className="h-4 w-4 animate-spin text-[#0c0a09]" />
-                        <span>Saving...</span>
+                        <span>Zapisywanie...</span>
                       </>
                     ) : (
-                      <span>{editingStaff ? 'Save Changes' : 'Create Staff Member'}</span>
+                      <span>{editingStaff ? 'Zapisz zmiany' : 'Utwórz konto pracownika'}</span>
                     )}
                   </button>
                 </div>
@@ -922,14 +926,14 @@ export default function AdminStaffPage() {
               <Trash2 className="h-6 w-6" />
             </div>
             <h3 className="mt-4 font-serif-luxury text-lg font-bold text-white">
-              Confirm Staff Deactivation
+              Potwierdź dezaktywację konta
             </h3>
             <p className="mt-1 text-xs leading-relaxed text-stone-400">
-              Are you sure you want to deactivate staff member{' '}
+              Czy na pewno chcesz dezaktywować konto pracownika{' '}
               <strong className="text-white">
                 {deleteConfirmStaff.full_name} (@{deleteConfirmStaff.username})
               </strong>
-              ? The account will be archived (soft-deleted) and restricted from accessing the system.
+              ? Konto zostanie zarchiwizowane i straci dostęp do systemu.
             </p>
 
             <div className="mt-6 flex items-center justify-end gap-2.5">
@@ -938,7 +942,7 @@ export default function AdminStaffPage() {
                 onClick={() => setDeleteConfirmStaff(null)}
                 className="rounded-full border border-white/15 px-4 py-2 text-xs font-semibold text-stone-300 hover:bg-white/5"
               >
-                Cancel
+                Anuluj
               </button>
               <button
                 type="button"
@@ -949,7 +953,7 @@ export default function AdminStaffPage() {
                 {deleting ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
                 ) : (
-                  <span>Confirm Deactivate</span>
+                  <span>Potwierdź dezaktywację</span>
                 )}
               </button>
             </div>

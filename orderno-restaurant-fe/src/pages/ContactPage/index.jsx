@@ -19,57 +19,61 @@ import {
   Loader2,
   AlertCircle,
 } from 'lucide-react';
+import { useRestaurant } from '../../context';
 
 const INQUIRY_TYPES = [
-  'VIP Suite & Table Reservations',
-  'Corporate Banquet & Executive Dining',
-  'Private Celebration & Birthday Styling',
-  'Haute Catering & Private Chef Services',
-  'Guest Feedback & Culinary Inquiries',
-  'Media, Partnerships & Brand Inquiries',
+  'Rezerwacje stolików i sal VIP',
+  'Bankiety firmowe i kolacje biznesowe',
+  'Przyjęcia prywatne i oprawa urodzinowa',
+  'Catering premium i usługi prywatnego szefa kuchni',
+  'Opinie gości i pytania kulinarne',
+  'Media, partnerstwa i współpraca',
 ];
 
 const FAQS = [
   {
-    q: 'How far in advance should I reserve a VIP Suite or Garden Table?',
-    a: 'For private VIP chambers and prime Zen Garden tables by the koi pond, we recommend booking 2 to 7 days in advance. Same-day reservations are welcome based on live availability, preferably at least 30 minutes prior to arrival.',
+    q: 'Z jakim wyprzedzeniem należy zarezerwować salę VIP lub stolik w ogrodzie?',
+    a: 'W przypadku prywatnych sal VIP oraz najlepszych stolików w Ogrodzie Zen przy stawie z karpiami Koi zalecamy rezerwację z 2–7-dniowym wyprzedzeniem. Rezerwacje na ten sam dzień są możliwe w miarę dostępności — najlepiej co najmniej 30 minut przed przybyciem.',
   },
   {
-    q: 'Can Ordeno curate customized banquet menus and accommodate dietary requirements?',
-    a: 'Yes, our Executive Culinary Team curates bespoke omakase and banquet set menus tailored to your exact tastes. We seamlessly accommodate vegetarian, gluten-free, halal-friendly, and specific seafood allergy specifications upon prior notice.',
+    q: 'Czy Ordeno przygotowuje indywidualne menu bankietowe i uwzględnia wymagania dietetyczne?',
+    a: 'Tak, nasz zespół szefów kuchni przygotowuje autorskie zestawy omakase oraz menu bankietowe dopasowane do Państwa oczekiwań. Po wcześniejszym zgłoszeniu bez problemu uwzględniamy diety wegetariańskie, bezglutenowe, halal oraz alergie na owoce morza.',
   },
   {
-    q: 'Is valet parking available for automobiles and motorcycles?',
-    a: 'Ordeno offers dedicated, 100% complimentary valet parking with professional attendants, as well as spacious parking bays capable of accommodating executive sedans and SUVs.',
+    q: 'Czy dostępny jest parking z obsługą valet dla samochodów i motocykli?',
+    a: 'Ordeno oferuje dedykowany, w 100% bezpłatny parking z profesjonalną obsługą valet oraz przestronne miejsca postojowe dla limuzyn i samochodów typu SUV.',
   },
   {
-    q: 'What is the corkage policy for personal vintage wines and spirits?',
-    a: 'Guests are welcome to bring cherished vintage wines. A reasonable corkage service fee applies for glassware presentation, aeration, and sommelier decanting. Diamond members enjoy complimentary corkage for up to 2 bottles per gathering.',
+    q: 'Jaka jest polityka korkowego dla własnych win rocznikowych i alkoholi?',
+    a: 'Goście mogą przynieść własne, ulubione wina rocznikowe. Za serwis kieliszków, dekantację i obsługę sommeliera obowiązuje niewygórowana opłata korkowa. Członkowie programu Diamond korzystają z bezpłatnego serwisu dla maksymalnie 2 butelek podczas jednej wizyty.',
   },
   {
-    q: 'Does Ordeno provide floral decor and audio-visual setups for corporate events?',
-    a: 'Yes, our dedicated event concierge arranges complimentary fresh floral arrangements and candlelight settings. High-definition presentation screens, wireless microphones, and acoustic sound systems are available in select VIP suites at no additional charge.',
+    q: 'Czy Ordeno zapewnia dekoracje kwiatowe i sprzęt audiowizualny na spotkania firmowe?',
+    a: 'Tak, nasz konsjerż eventowy przygotowuje bezpłatne kompozycje ze świeżych kwiatów oraz nastrojowe świece. W wybranych salach VIP bez dodatkowych opłat dostępne są również ekrany HD, mikrofony bezprzewodowe i nagłośnienie akustyczne.',
   },
 ];
 
-const FLAGSHIP_STORE = {
-  name: 'Ordeno Fine Dining Sanctuary',
-  address: '108 Nguyen Du Street, Ben Thanh Ward, District 1, Ho Chi Minh City',
-  city: 'Ho Chi Minh City',
-  hotline: '0901 888 379',
-  hours: '10:00 AM – 10:30 PM',
-  image_url:
-    'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=800&q=80',
-  map_url: 'https://maps.google.com/?q=108+Nguyen+Du+District+1+Ho+Chi+Minh+City',
-};
-
 export default function ContactPage() {
+  const { restaurantInfo } = useRestaurant();
+  const activeStore = {
+    name: restaurantInfo?.restaurant_name ?? '',
+    address: restaurantInfo?.restaurant_address ?? '',
+    city: 'Warszawa, Polska',
+    hotline: restaurantInfo?.restaurant_hotline ?? '',
+    hours: restaurantInfo?.opening_hours ?? '',
+    email: restaurantInfo?.restaurant_email ?? '',
+    image_url:
+      'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=800&q=80',
+    map_url: `https://maps.google.com/?q=${encodeURIComponent(restaurantInfo?.restaurant_address ?? '')}`,
+  };
+  const hotlineClean = activeStore.hotline.replace(/\s+/g, '');
+
   // Form State
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [inquiryType, setInquiryType] = useState(INQUIRY_TYPES[0]);
-  const [guestCount, setGuestCount] = useState('3-6 guests');
+  const [guestCount, setGuestCount] = useState('3-6 gości');
   const [message, setMessage] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [submittedTicket, setSubmittedTicket] = useState(null);
@@ -81,7 +85,7 @@ export default function ContactPage() {
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!fullName.trim() || !phone.trim() || !email.trim()) {
-      setFormError('Please provide your Full Name, Phone Number, and Email Address.');
+      setFormError('Proszę podać imię i nazwisko, numer telefonu oraz adres e-mail.');
       return;
     }
     setFormError('');
@@ -98,7 +102,7 @@ export default function ContactPage() {
         inquiryType,
         guestCount,
         message,
-        createdAt: new Date().toLocaleTimeString('en-US', {
+        createdAt: new Date().toLocaleTimeString('pl-PL', {
           hour: '2-digit',
           minute: '2-digit',
         }),
@@ -132,18 +136,18 @@ export default function ContactPage() {
           <div className="mx-auto max-w-3xl">
             <div className="inline-flex items-center gap-2 rounded-full border border-[#d4af37]/40 bg-[#d4af37]/10 px-4 py-1.5 text-xs font-semibold tracking-wider text-[#d4af37] uppercase">
               <Headphones className="h-3.5 w-3.5" />
-              Concierge Service & Guest Relations
+              Obsługa konsjerża i relacje z gośćmi
             </div>
 
             <h1 className="mt-5 font-serif-luxury text-4xl font-bold text-white sm:text-5xl lg:text-6xl">
-              Connect with{' '}
+              Skontaktuj się z{' '}
               <span className="bg-gradient-to-r from-[#f5d77f] via-[#d4af37] to-[#b8860b] bg-clip-text text-transparent">
-                Ordeno Concierge
+                Konsjerżem Ordeno
               </span>
             </h1>
 
             <p className="mt-4 text-base leading-relaxed text-stone-300 sm:text-lg">
-              Whether arranging an executive contract banquet, a bespoke anniversary celebration, or inquiring about our fresh live seafood shipments, our guest concierge team is at your complete service.
+              Niezależnie od tego, czy planujesz biznesowy bankiet, wyjątkową rocznicę, czy chcesz zapytać o nasze świeże owoce morza — nasz zespół konsjerża jest do Twojej pełnej dyspozycji.
             </p>
           </div>
 
@@ -154,16 +158,16 @@ export default function ContactPage() {
                 <PhoneCall className="h-6 w-6" />
               </div>
               <h3 className="mt-4 font-serif-luxury text-lg font-bold text-white">
-                VIP Concierge Hotline
+                Infolinia VIP Konsjerż
               </h3>
               <p className="mt-1 text-xs text-stone-400">
-                Direct booking assistance & table confirmations
+                Bezpośrednia pomoc w rezerwacji i potwierdzaniu stolików
               </p>
               <a
-                href="tel:0901888379"
+                href={`tel:${hotlineClean}`}
                 className="mt-3 inline-block font-semibold text-[#d4af37] hover:underline"
               >
-                0901 888 379
+                {activeStore.hotline}
               </a>
             </div>
 
@@ -172,16 +176,16 @@ export default function ContactPage() {
                 <Mail className="h-6 w-6" />
               </div>
               <h3 className="mt-4 font-serif-luxury text-lg font-bold text-white">
-                Banquets & Media
+                Bankiety i Media
               </h3>
               <p className="mt-1 text-xs text-stone-400">
-                Event proposals, partnerships & catering
+                Oferty eventowe, partnerstwa i catering
               </p>
               <a
-                href="mailto:concierge@ordeno.vn"
-                className="mt-3 inline-block font-semibold text-[#d4af37] hover:underline"
+                href={`mailto:${activeStore.email}`}
+                className="mt-3 inline-block break-all font-semibold text-[#d4af37] hover:underline"
               >
-                concierge@ordeno.vn
+                {activeStore.email}
               </a>
             </div>
 
@@ -190,13 +194,13 @@ export default function ContactPage() {
                 <Clock className="h-6 w-6" />
               </div>
               <h3 className="mt-4 font-serif-luxury text-lg font-bold text-white">
-                Dining Hours
+                Godziny otwarcia
               </h3>
               <p className="mt-1 text-xs text-stone-400">
-                Continuous kitchen service 7 days a week
+                Kuchnia otwarta nieprzerwanie 7 dni w tygodniu
               </p>
               <span className="mt-3 inline-block font-semibold text-stone-200">
-                10:00 AM – 10:30 PM
+                {activeStore.hours}
               </span>
             </div>
 
@@ -205,16 +209,16 @@ export default function ContactPage() {
                 <CalendarCheck className="h-6 w-6" />
               </div>
               <h3 className="mt-4 font-serif-luxury text-lg font-bold text-white">
-                Direct Reservation
+                Bezpośrednia rezerwacja
               </h3>
               <p className="mt-1 text-xs text-stone-400">
-                Instant confirmation for VIP Suites & Zen Garden
+                Natychmiastowe potwierdzenie sal VIP i Ogrodu Zen
               </p>
               <Link
                 to="/booking"
                 className="mt-3 inline-flex items-center gap-1 font-semibold text-[#d4af37] hover:underline"
               >
-                <span>Reserve Online</span>
+                <span>Zarezerwuj online</span>
                 <span>→</span>
               </Link>
             </div>
@@ -231,10 +235,10 @@ export default function ContactPage() {
               <div className="flex items-center justify-between border-b border-white/10 pb-5">
                 <div>
                   <span className="text-xs font-semibold tracking-wider text-[#d4af37] uppercase">
-                    Direct Inquiry Form
+                    Formularz kontaktowy
                   </span>
                   <h2 className="mt-1 font-serif-luxury text-2xl font-bold text-white sm:text-3xl">
-                    Send a Message to Our Concierge
+                    Wyślij wiadomość do naszego konsjerża
                   </h2>
                 </div>
                 <div className="hidden sm:flex h-10 w-10 items-center justify-center rounded-xl bg-[#d4af37]/10 text-[#d4af37] ring-1 ring-[#d4af37]/30">
@@ -248,13 +252,13 @@ export default function ContactPage() {
                     <CheckCircle2 className="h-8 w-8" />
                   </div>
                   <span className="mt-4 inline-block rounded-full bg-[#d4af37]/20 px-3.5 py-1 text-xs font-bold text-[#d4af37]">
-                    Ticket ID #{submittedTicket.ticketId}
+                    Numer zgłoszenia #{submittedTicket.ticketId}
                   </span>
                   <h3 className="mt-3 font-serif-luxury text-2xl font-bold text-white">
-                    Thank You, {submittedTicket.fullName}!
+                    Dziękujemy, {submittedTicket.fullName}!
                   </h3>
                   <p className="mx-auto mt-2 max-w-md text-sm text-stone-300">
-                    Your request has been routed to our Lead Guest Concierge at <strong>{FLAGSHIP_STORE.name}</strong>. We will review your inquiry and reach out via phone ({submittedTicket.phone}) or email within 15–30 minutes.
+                    Twoje zapytanie zostało przekazane do głównego konsjerża w <strong>{activeStore.name}</strong>. Zapoznamy się z nim i skontaktujemy telefonicznie ({submittedTicket.phone}) lub mailowo w ciągu 15–30 minut.
                   </p>
 
                   <div className="mt-6 flex flex-wrap justify-center gap-3">
@@ -262,13 +266,13 @@ export default function ContactPage() {
                       onClick={handleResetForm}
                       className="rounded-full border border-white/15 bg-white/5 px-6 py-2.5 text-xs font-semibold text-stone-200 hover:bg-white/10"
                     >
-                      Send Another Inquiry
+                      Wyślij kolejne zapytanie
                     </button>
                     <Link
                       to="/booking"
                       className="rounded-full bg-[#d4af37] px-6 py-2.5 text-xs font-bold text-[#0c0a09] transition hover:bg-[#e5c349]"
                     >
-                      Reserve a Table Now
+                      Zarezerwuj stolik
                     </Link>
                   </div>
                 </div>
@@ -285,42 +289,42 @@ export default function ContactPage() {
                   <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
                     <div>
                       <label className="block text-xs font-semibold text-stone-300">
-                        Full Name *
+                        Imię i nazwisko *
                       </label>
                       <input
                         type="text"
                         required
                         value={fullName}
                         onChange={(e) => setFullName(e.target.value)}
-                        placeholder="e.g. Jonathan Lee"
+                        placeholder="np. Jan Kowalski"
                         className="mt-2 w-full rounded-xl border border-white/15 bg-black/40 px-4 py-3 text-sm text-white placeholder-stone-500 focus:border-[#d4af37] focus:outline-none"
                       />
                     </div>
 
                     <div>
                       <label className="block text-xs font-semibold text-stone-300">
-                        Phone Number *
+                        Numer telefonu *
                       </label>
                       <input
                         type="tel"
                         required
                         value={phone}
                         onChange={(e) => setPhone(e.target.value)}
-                        placeholder="+84 901 234 567"
+                        placeholder="+48 501 234 567"
                         className="mt-2 w-full rounded-xl border border-white/15 bg-black/40 px-4 py-3 text-sm text-white placeholder-stone-500 focus:border-[#d4af37] focus:outline-none"
                       />
                     </div>
 
                     <div>
                       <label className="block text-xs font-semibold text-stone-300">
-                        Email Address *
+                        Adres e-mail *
                       </label>
                       <input
                         type="email"
                         required
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
-                        placeholder="guest@company.com"
+                        placeholder="gosc@firma.pl"
                         className="mt-2 w-full rounded-xl border border-white/15 bg-black/40 px-4 py-3 text-sm text-white placeholder-stone-500 focus:border-[#d4af37] focus:outline-none"
                       />
                     </div>
@@ -330,7 +334,7 @@ export default function ContactPage() {
                   <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                     <div>
                       <label className="block text-xs font-semibold text-stone-300">
-                        Nature of Inquiry
+                        Temat zapytania
                       </label>
                       <select
                         value={inquiryType}
@@ -347,27 +351,27 @@ export default function ContactPage() {
 
                     <div>
                       <label className="block text-xs font-semibold text-stone-300">
-                        Estimated Guest Count
+                        Szacowana liczba gości
                       </label>
                       <select
                         value={guestCount}
                         onChange={(e) => setGuestCount(e.target.value)}
                         className="mt-2 w-full rounded-xl border border-white/15 bg-black/40 px-4 py-3 text-sm text-white focus:border-[#d4af37] focus:outline-none"
                       >
-                        <option value="1-2 guests" className="bg-[#14110e]">
-                          1–2 guests (Romantic / Executive)
+                        <option value="1-2 gości" className="bg-[#14110e]">
+                          1–2 gości (Kolacja romantyczna / Biznes)
                         </option>
-                        <option value="3-6 guests" className="bg-[#14110e]">
-                          3–6 guests (Intimate Gathering)
+                        <option value="3-6 gości" className="bg-[#14110e]">
+                          3–6 gości (Kameralne spotkanie)
                         </option>
-                        <option value="7-15 guests" className="bg-[#14110e]">
-                          7–15 guests (VIP Chamber Feast)
+                        <option value="7-15 gości" className="bg-[#14110e]">
+                          7–15 gości (Uczta w sali VIP)
                         </option>
-                        <option value="16-30 guests" className="bg-[#14110e]">
-                          16–30 guests (Corporate Milestone)
+                        <option value="16-30 gości" className="bg-[#14110e]">
+                          16–30 gości (Wydarzenie firmowe)
                         </option>
-                        <option value="30+ guests" className="bg-[#14110e]">
-                          30+ guests (Grand Banquet Hall)
+                        <option value="30+ gości" className="bg-[#14110e]">
+                          30+ gości (Sala bankietowa)
                         </option>
                       </select>
                     </div>
@@ -376,13 +380,13 @@ export default function ContactPage() {
                   {/* Message */}
                   <div>
                     <label className="block text-xs font-semibold text-stone-300">
-                      Message & Special Requests
+                      Wiadomość i życzenia specjalne
                     </label>
                     <textarea
                       rows={4}
                       value={message}
                       onChange={(e) => setMessage(e.target.value)}
-                      placeholder="Please share any desired dining date, dietary preferences, wine requests, or event details..."
+                      placeholder="Podaj preferowany termin wizyty, wymagania dietetyczne, preferencje dotyczące win lub szczegóły wydarzenia..."
                       className="mt-2 w-full rounded-xl border border-white/15 bg-black/40 p-4 text-sm text-white placeholder-stone-500 focus:border-[#d4af37] focus:outline-none"
                     />
                   </div>
@@ -391,7 +395,7 @@ export default function ContactPage() {
                   <div className="flex items-center gap-2 text-xs text-stone-400">
                     <ShieldCheck className="h-4 w-4 text-[#d4af37]" />
                     <span>
-                      Your contact details are strictly confidential and protected by Ordeno Guest Privacy Standards.
+                      Twoje dane kontaktowe są ściśle poufne i chronione zgodnie ze standardami prywatności gości Ordeno.
                     </span>
                   </div>
 
@@ -403,12 +407,12 @@ export default function ContactPage() {
                     {submitting ? (
                       <>
                         <Loader2 className="h-4 w-4 animate-spin" />
-                        <span>Sending Request...</span>
+                        <span>Wysyłanie zapytania...</span>
                       </>
                     ) : (
                       <>
                         <Send className="h-4 w-4" />
-                        <span>Send Concierge Inquiry</span>
+                        <span>Wyślij zapytanie do konsjerża</span>
                       </>
                     )}
                   </button>
@@ -420,36 +424,36 @@ export default function ContactPage() {
           {/* Right Column (5 cols): Flagship Store Showcase & Map */}
           <div className="space-y-6 lg:col-span-5">
             <div className="overflow-hidden rounded-3xl border border-[#d4af37]/30 bg-gradient-to-b from-[#1b1510] to-[#120f0c] p-6 shadow-xl transform-gpu">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2 text-xs font-semibold tracking-wider text-[#d4af37] uppercase">
                   <Building2 className="h-4 w-4" />
-                  Flagship Location & Directions
+                  Lokalizacja i dojazd
                 </div>
                 <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">
-                  Valet Parking Ready
+                  Dostępny parking valet
                 </span>
               </div>
 
               <h3 className="mt-2 font-serif-luxury text-xl font-bold text-white">
-                {FLAGSHIP_STORE.name}
+                {activeStore.name}
               </h3>
-              <p className="mt-1 text-xs text-stone-300">{FLAGSHIP_STORE.address}</p>
+              <p className="mt-1 text-xs text-stone-300">{activeStore.address}</p>
 
               {/* Map Visual Preview / Directions Button */}
               <div className="relative mt-4 h-56 w-full overflow-hidden rounded-2xl border border-white/10 bg-black/40">
                 <img
-                  src={FLAGSHIP_STORE.image_url}
-                  alt={FLAGSHIP_STORE.name}
+                  src={activeStore.image_url}
+                  alt={activeStore.name}
                   decoding="async"
                   className="h-full w-full object-cover opacity-65"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-[#120f0c] via-transparent to-black/30" />
                 <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between">
                   <span className="rounded-lg bg-black/85 px-2.5 py-1 text-[11px] font-medium text-stone-200">
-                    📍 {FLAGSHIP_STORE.city}
+                    📍 {activeStore.city}
                   </span>
                   <a
-                    href={FLAGSHIP_STORE.map_url}
+                    href={activeStore.map_url}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1.5 rounded-full bg-[#d4af37] px-3.5 py-1.5 text-xs font-bold text-[#0c0a09] shadow-lg transition hover:bg-[#e5c349]"
@@ -461,23 +465,32 @@ export default function ContactPage() {
               </div>
 
               <div className="mt-4 flex flex-col gap-2.5 rounded-xl bg-white/5 p-4 text-xs text-stone-300">
-                <div className="flex items-center justify-between">
-                  <span className="text-stone-400">Direct Hotline:</span>
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                  <span className="text-stone-400">Bezpośrednia infolinia:</span>
                   <a
-                    href="tel:0901888379"
+                    href={`tel:${hotlineClean}`}
                     className="font-bold text-[#d4af37] hover:underline"
                   >
-                    {FLAGSHIP_STORE.hotline}
+                    {activeStore.hotline}
                   </a>
                 </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-stone-400">Opening Hours:</span>
-                  <span className="font-semibold text-white">{FLAGSHIP_STORE.hours}</span>
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                  <span className="text-stone-400">Godziny otwarcia:</span>
+                  <span className="font-semibold text-white">{activeStore.hours}</span>
                 </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-stone-400">Automobile Parking:</span>
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                  <span className="text-stone-400">Bezpośredni e-mail:</span>
+                  <a
+                    href={`mailto:${activeStore.email}`}
+                    className="break-all text-right font-semibold text-[#d4af37] hover:underline"
+                  >
+                    {activeStore.email}
+                  </a>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                  <span className="text-stone-400">Parking dla gości:</span>
                   <span className="font-semibold text-emerald-300">
-                    Free Valet Available
+                    Bezpłatny parking valet
                   </span>
                 </div>
               </div>
@@ -491,13 +504,13 @@ export default function ContactPage() {
         <div className="text-center">
           <div className="inline-flex items-center gap-2 rounded-full border border-[#d4af37]/30 bg-[#d4af37]/10 px-4 py-1 text-xs font-semibold tracking-wider text-[#d4af37] uppercase">
             <Sparkles className="h-3.5 w-3.5" />
-            Guest Inquiries & Policy
+            Pytania gości i zasady
           </div>
           <h2 className="mt-3 font-serif-luxury text-3xl font-bold text-white sm:text-4xl">
-            Frequently Asked Questions
+            Najczęściej zadawane pytania
           </h2>
           <p className="mt-2 text-sm text-stone-400">
-            Answers to common questions regarding VIP reservations, custom banquets, and dining privileges.
+            Odpowiedzi na najczęstsze pytania dotyczące rezerwacji VIP, bankietów na zamówienie i przywilejów dla gości.
           </p>
         </div>
 
@@ -540,13 +553,13 @@ export default function ContactPage() {
         <div className="overflow-hidden rounded-3xl border border-[#d4af37]/40 bg-gradient-to-r from-[#1d1610] via-[#2a1e13] to-[#15100c] p-8 text-center sm:p-12">
           <div className="mx-auto max-w-2xl">
             <span className="rounded-full bg-[#d4af37]/20 px-3.5 py-1 text-xs font-bold text-[#d4af37] uppercase">
-              Immediate Table Placement
+              Natychmiastowa rezerwacja stolika
             </span>
             <h2 className="mt-3 font-serif-luxury text-3xl font-bold text-white sm:text-4xl">
-              Ready for an Unforgettable Culinary Evening?
+              Gotowi na niezapomniany wieczór kulinarny?
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-stone-300">
-              Skip the inquiry wait and secure your private VIP chamber or serene Zen Garden table directly through our online reservation engine.
+              Pomiń oczekiwanie na odpowiedź i zarezerwuj prywatną salę VIP lub stolik w spokojnym Ogrodzie Zen bezpośrednio w naszym systemie rezerwacji online.
             </p>
 
             <div className="mt-8 flex flex-wrap justify-center gap-4">
@@ -555,14 +568,14 @@ export default function ContactPage() {
                 className="flex items-center gap-2 rounded-full bg-[#d4af37] px-7 py-3.5 text-xs font-bold text-[#0c0a09] shadow-xl shadow-[#d4af37]/25 transition hover:scale-105 hover:bg-[#e5c349]"
               >
                 <CalendarCheck className="h-4 w-4" />
-                <span>Reserve VIP Table Now</span>
+                <span>Zarezerwuj stolik VIP</span>
               </Link>
               <Link
                 to="/menu"
                 className="flex items-center gap-2 rounded-full border border-white/20 bg-white/5 px-7 py-3.5 text-xs font-semibold text-white transition hover:bg-white/10"
               >
                 <UtensilsCrossed className="h-4 w-4 text-[#d4af37]" />
-                <span>Explore Digital Menu</span>
+                <span>Poznaj menu cyfrowe</span>
               </Link>
             </div>
           </div>

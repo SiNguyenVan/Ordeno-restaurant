@@ -54,7 +54,7 @@ export function AdminAuthProvider({ children }) {
       setAdminUser(user);
       return { success: true, user };
     } catch (err) {
-      const message = err.message || 'Authentication failed';
+      const message = err.message || 'Logowanie nie powiodło się';
       setAuthError(message);
       return { success: false, message };
     }

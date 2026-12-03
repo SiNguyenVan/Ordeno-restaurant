@@ -3,15 +3,15 @@ import { z } from 'zod';
 export const menuItemFormSchema = z
   .object({
     name: z
-      .string({ required_error: 'Please enter dish name' })
+      .string({ required_error: 'Proszę podać nazwę dania' })
       .trim()
-      .min(2, 'Dish name must be at least 2 characters')
-      .max(150, 'Dish name must not exceed 150 characters'),
+      .min(2, 'Nazwa dania musi mieć co najmniej 2 znaki')
+      .max(150, 'Nazwa dania nie może przekraczać 150 znaków'),
 
     category_id: z.coerce
-      .number({ required_error: 'Please select a category' })
-      .int('Invalid category')
-      .positive('Please select a menu category'),
+      .number({ required_error: 'Proszę wybrać kategorię' })
+      .int('Nieprawidłowa kategoria')
+      .positive('Proszę wybrać kategorię menu'),
 
     description: z.string().trim().optional().or(z.literal('')),
 
@@ -22,12 +22,12 @@ export const menuItemFormSchema = z
       .or(z.literal(''))
       .refine(
         (val) => !val || /^https?:\/\/.+/.test(val),
-        'Image URL must start with http:// or https://'
+        'Adres URL zdjęcia musi zaczynać się od http:// lub https://'
       ),
 
     original_price: z.coerce
-      .number({ required_error: 'Please enter original price' })
-      .min(0, 'Original price must be greater than or equal to 0'),
+      .number({ required_error: 'Proszę podać cenę bazową' })
+      .min(0, 'Cena bazowa musi być większa lub równa 0'),
 
     discount_price: z
       .union([z.string(), z.number()])
@@ -39,7 +39,7 @@ export const menuItemFormSchema = z
           val === null ||
           val === undefined ||
           (!isNaN(Number(val)) && Number(val) >= 0),
-        'Discount price must be greater than or equal to 0'
+        'Cena promocyjna musi być większa lub równa 0'
       ),
 
     is_best_seller: z.boolean().optional().default(false),
@@ -63,7 +63,7 @@ export const menuItemFormSchema = z
             return false;
           }
         },
-        'Attributes must be a valid JSON object string (e.g. {"spiciness": "Mild"})'
+        'Atrybuty muszą być poprawnym obiektem JSON (np. {"ostrosc": "Łagodne"})'
       ),
   })
   .superRefine((data, ctx) => {
@@ -79,17 +79,17 @@ export const menuItemFormSchema = z
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['discount_price'],
-        message: 'Discount price cannot exceed original price',
+        message: 'Cena promocyjna nie może być wyższa niż cena bazowa',
       });
     }
   });
 
 export const categoryFormSchema = z.object({
   name: z
-    .string({ required_error: 'Please enter category name' })
+    .string({ required_error: 'Proszę podać nazwę kategorii' })
     .trim()
-    .min(2, 'Category name must be at least 2 characters')
-    .max(100, 'Category name must not exceed 100 characters'),
+    .min(2, 'Nazwa kategorii musi mieć co najmniej 2 znaki')
+    .max(100, 'Nazwa kategorii nie może przekraczać 100 znaków'),
 
   description: z.string().trim().optional().or(z.literal('')),
 

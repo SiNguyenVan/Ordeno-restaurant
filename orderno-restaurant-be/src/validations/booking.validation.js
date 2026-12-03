@@ -1,7 +1,11 @@
 const { z } = require('zod');
+const { TRANSPORT_TYPE, TRANSPORT_TYPE_VALUES } = require('../enums/transportType.enum');
 
-const BOOKING_STATUSES = ['PENDING', 'CONFIRMED', 'SEATED', 'COMPLETED', 'CANCELLED'];
+const BOOKING_STATUSES = ['WAITING_CONFIRMATION', 'CONFIRM', 'CANCEL'];
 const BOOKING_TYPES = ['REGULAR_TABLE', 'PARTY_EVENT', 'DELIVERY'];
+const PAYMENT_METHODS = ['AT_TABLE', 'CARD', 'PAYU'];
+const PAYMENT_STATUSES = ['UNPAID', 'PENDING', 'PAID', 'FAILED', 'CANCELLED'];
+const TRANSPORT_TYPES = TRANSPORT_TYPE_VALUES;
 
 const bookingItemSchema = z.object({
   menu_item_id: z.coerce
@@ -123,7 +127,41 @@ const baseBookingSchema = z.object({
       errorMap: () => ({ message: 'Invalid reservation status' }),
     })
     .optional()
-    .default('PENDING'),
+    .default('WAITING_CONFIRMATION'),
+
+  payment_method: z
+    .enum(PAYMENT_METHODS, {
+      errorMap: () => ({ message: 'Payment method must be AT_TABLE, CARD, or PAYU' }),
+    })
+    .optional()
+    .default('AT_TABLE'),
+
+  payment_status: z
+    .enum(PAYMENT_STATUSES, {
+      errorMap: () => ({ message: 'Payment status must be UNPAID, PENDING, PAID, FAILED, or CANCELLED' }),
+    })
+    .optional()
+    .default('UNPAID'),
+
+  transport_type: z
+    .union([
+      z.enum(TRANSPORT_TYPES, {
+        errorMap: () => ({
+          message: 'Transport type must be one of walk, bike, motorbike, cargobike, car',
+        }),
+      }),
+      z.literal(''),
+      z.null(),
+    ])
+    .optional()
+    .nullable()
+    .transform((val) => (val === '' || val === null || val === undefined ? null : val)),
+
+  shipping_fee: z.coerce
+    .number()
+    .min(0, 'Shipping fee cannot be negative')
+    .optional()
+    .default(0),
 
   admin_note: z
     .string()
@@ -144,10 +182,18 @@ const createBookingSchema = baseBookingSchema
         message: 'Please select a valid dining space',
       });
     }
+    if (data.payment_method === 'PAYU' && !data.transport_type) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['transport_type'],
+        message: 'Transport type is required when payment method is PAYU (walk, bike, motorbike, cargobike, car)',
+      });
+    }
   })
   .transform((data) => ({
     ...data,
     space_type_id: data.booking_type === 'DELIVERY' ? null : data.space_type_id,
+    transport_type: data.payment_method === 'PAYU' ? data.transport_type : null,
   }));
 
 const updateBookingSchema = baseBookingSchema.partial().extend({
@@ -158,7 +204,7 @@ const updateBookingStatusSchema = z.object({
   status: z.enum(BOOKING_STATUSES, {
     required_error: 'Reservation status is required',
     errorMap: () => ({
-      message: 'Status must be one of PENDING, CONFIRMED, SEATED, COMPLETED, CANCELLED',
+      message: 'Status must be one of WAITING_CONFIRMATION, CONFIRM, CANCEL',
     }),
   }),
   admin_note: z.string().trim().optional().nullable(),
@@ -206,6 +252,10 @@ const lookupBookingQuerySchema = z
 module.exports = {
   BOOKING_STATUSES,
   BOOKING_TYPES,
+  PAYMENT_METHODS,
+  PAYMENT_STATUSES,
+  TRANSPORT_TYPE,
+  TRANSPORT_TYPES,
   createBookingSchema,
   updateBookingSchema,
   updateBookingStatusSchema,

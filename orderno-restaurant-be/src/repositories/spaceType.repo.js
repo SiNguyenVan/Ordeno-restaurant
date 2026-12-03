@@ -21,7 +21,7 @@ const formatSpaceTypeForPublic = (st) => ({
         : 'Unlimited',
   surcharge:
     st.surcharge_fee > 0
-      ? `+${new Intl.NumberFormat('vi-VN').format(st.surcharge_fee)} VND`
+      ? `+${new Intl.NumberFormat('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(st.surcharge_fee)} PLN`
       : 'Complimentary',
   badge:
     st.code === 'VIP'

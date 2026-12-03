@@ -1,4 +1,5 @@
 const { db, initDatabase, seedDatabase, DB_PATH } = require('./db');
+const { initUsers } = require('./seedUsers');
 
 try {
     console.log('1. Đang làm sạch các bảng cũ...');
@@ -14,8 +15,9 @@ try {
     console.log('2. Đang tạo các bảng mới từ schema.sql...');
     initDatabase();
 
-    console.log('3. Đang nạp dữ liệu mẫu từ seed.sql...');
+    console.log('3. Đang nạp dữ liệu mẫu (PLN) từ seed.sql và seedUsers.js...');
     seedDatabase();
+    initUsers();
 
     const tables = db
         .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name")

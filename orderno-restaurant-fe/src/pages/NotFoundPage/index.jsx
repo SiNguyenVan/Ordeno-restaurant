@@ -10,17 +10,17 @@ export default function NotFoundPage() {
           <Sparkles className="h-8 w-8" />
         </div>
         <h1 className="mt-6 font-serif-luxury text-4xl font-bold text-white">
-          404 — Page Not Found
+          404 — Nie znaleziono strony
         </h1>
         <p className="mt-3 text-sm text-stone-400">
-          The link you accessed does not exist or has been relocated within Ordeno Restaurant.
+          Link, który próbujesz otworzyć, nie istnieje lub został przeniesiony w serwisie Restauracji Ordeno.
         </p>
         <Link
           to="/"
           className="mt-8 inline-flex items-center gap-2 rounded-full bg-[#d4af37] px-7 py-3.5 text-xs font-bold text-[#0c0a09] transition hover:bg-[#e5c349]"
         >
           <ArrowLeft className="h-4 w-4" />
-          <span>Return to Homepage</span>
+          <span>Powrót na stronę główną</span>
         </Link>
       </div>
     </div>

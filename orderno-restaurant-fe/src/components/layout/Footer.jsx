@@ -9,8 +9,11 @@ import {
   Award,
   ArrowRight,
 } from 'lucide-react';
+import { useRestaurant } from '../../context';
 
 export default function Footer() {
+  const { restaurantInfo } = useRestaurant();
+  const phoneClean = (restaurantInfo?.restaurant_hotline ?? '').replace(/\s+/g, '');
   return (
     <footer className="border-t border-[#d4af37]/20 bg-[#080706] text-stone-400">
       {/* Ordeno Rewards Banner */}
@@ -22,10 +25,10 @@ export default function Footer() {
             </div>
             <div>
               <h3 className="font-serif-luxury text-xl font-bold text-white">
-                Ordeno Privilege & Rewards Club
+                Klub Przywilejów i Nagród Ordeno
               </h3>
               <p className="mt-1 text-sm text-stone-300">
-                Earn 10% credit back, enjoy complimentary VIP birthday floral styling, and exclusive Chef Emperor Sashimi gifts for Diamond members.
+                Odbieraj 10% zwrotu na kolejne wizyty, korzystaj z bezpłatnej urodzinowej oprawy florystycznej w strefie VIP oraz wyjątkowego zestawu Cesarskiego Sashimi dla członków Diamond.
               </p>
             </div>
           </div>
@@ -34,7 +37,7 @@ export default function Footer() {
               to="/booking"
               className="flex items-center gap-2 rounded-full bg-[#d4af37] px-6 py-3 text-sm font-semibold text-[#0c0a09] shadow-lg shadow-[#d4af37]/20 transition hover:bg-[#e5c349]"
             >
-              <span>Book Table with Privilege</span>
+              <span>Zarezerwuj z przywilejem</span>
               <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
@@ -55,21 +58,21 @@ export default function Footer() {
                   ORDENO
                 </span>
                 <p className="text-[10px] tracking-widest text-[#d4af37] uppercase">
-                  Oriental Gastronomy & VIP Lounge
+                  Orientalna Gastronomia i Strefa VIP
                 </p>
               </div>
             </div>
             <p className="mt-4 text-sm leading-relaxed text-stone-400">
-              Ordeno Restaurant represents the harmonious confluence of serene Zen garden landscapes, opulent private VIP chambers, and premier Japanese-Vietnamese live seafood and sashimi traditions.
+              Restauracja Ordeno to harmonijne połączenie spokojnego ogrodu Zen, eleganckich prywatnych sal VIP oraz kunsztu japońsko-wietnamskiej kuchni opartej na świeżych owocach morza i sashimi.
             </p>
             <div className="mt-6 flex flex-wrap gap-3 text-xs text-stone-300">
               <span className="flex items-center gap-1.5 rounded-full bg-white/5 px-3 py-1.5 ring-1 ring-white/10">
                 <ShieldCheck className="h-4 w-4 text-[#d4af37]" />
-                100% Live Swimming Seafood
+                100% świeże owoce morza z akwarium
               </span>
               <span className="flex items-center gap-1.5 rounded-full bg-white/5 px-3 py-1.5 ring-1 ring-white/10">
                 <Sparkles className="h-4 w-4 text-[#d4af37]" />
-                Private VIP Suites & Zen Garden
+                Prywatne sale VIP i Ogród Zen
               </span>
             </div>
           </div>
@@ -77,47 +80,47 @@ export default function Footer() {
           {/* Quick Links */}
           <div className="lg:col-span-3">
             <h4 className="font-serif-luxury text-lg font-semibold text-white">
-              Discover Ordeno
+              Odkryj Ordeno
             </h4>
             <ul className="mt-4 space-y-2.5 text-sm">
               <li>
                 <Link to="/" className="transition hover:text-[#d4af37]">
-                  • Brand Heritage & Dining Spaces
+                  • Historia marki i przestrzenie
                 </Link>
               </li>
               <li>
                 <Link to="/menu" className="transition hover:text-[#d4af37]">
-                  • Digital E-Menu & Live Seafood
+                  • Cyfrowe menu i świeże owoce morza
                 </Link>
               </li>
               <li>
                 <Link to="/booking" className="transition hover:text-[#d4af37]">
-                  • Zen Garden & VIP Suite Booking
+                  • Rezerwacja Ogrodu Zen i sal VIP
                 </Link>
               </li>
               <li>
                 <Link to="/cart" className="transition hover:text-[#d4af37]">
-                  • Online Cart & Pre-ordering
+                  • Koszyk online i zamówienia z wyprzedzeniem
                 </Link>
               </li>
               <li>
                 <Link to="/tra-cuu" className="transition hover:text-[#d4af37]">
-                  • Track Reservation & Order Status
+                  • Sprawdź status rezerwacji i zamówienia
                 </Link>
               </li>
               <li>
                 <Link to="/contact" className="transition hover:text-[#d4af37]">
-                  • Concierge & Location Contacts
+                  • Concierge i lokalizacja
                 </Link>
               </li>
             </ul>
             <div className="mt-6 rounded-xl border border-white/10 bg-white/[0.02] p-3.5 text-xs">
               <div className="flex items-center gap-2 font-semibold text-stone-200">
                 <Clock className="h-4 w-4 text-[#d4af37]" />
-                Operating Hours
+                Godziny otwarcia
               </div>
               <p className="mt-1 text-stone-400">
-                10:00 AM – 10:30 PM (Everyday & Holidays)
+                {restaurantInfo?.opening_hours}
               </p>
             </div>
           </div>
@@ -125,34 +128,37 @@ export default function Footer() {
           {/* Single Flagship Store */}
           <div className="lg:col-span-5">
             <h4 className="font-serif-luxury text-lg font-semibold text-white">
-              Flagship Sanctuary
+              Lokalizacja flagowa
             </h4>
             <div className="mt-4 rounded-2xl border border-white/10 bg-white/[0.02] p-5 transition hover:border-[#d4af37]/40">
               <div className="flex items-center justify-between">
                 <span className="font-serif-luxury text-base font-bold text-stone-100">
-                  Ordeno Fine Dining Flagship
+                  {restaurantInfo?.restaurant_name}
                 </span>
-                <span className="flex items-center gap-1 text-xs font-semibold text-[#d4af37]">
+                <a
+                  href={`tel:${phoneClean}`}
+                  className="flex items-center gap-1 text-xs font-semibold text-[#d4af37] hover:underline"
+                >
                   <PhoneCall className="h-3.5 w-3.5" />
-                  0901 888 379
-                </span>
+                  {restaurantInfo?.restaurant_hotline}
+                </a>
               </div>
               <p className="mt-2 flex items-start gap-2 text-xs leading-relaxed text-stone-300">
                 <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#d4af37]" />
                 <span>
-                  108 Nguyen Du Street, Ben Thanh Ward, District 1, Ho Chi Minh City
+                  {restaurantInfo?.restaurant_address}
                 </span>
               </p>
               <p className="mt-2 text-xs text-stone-400">
-                Complimentary Valet Parking • Private VIP Chambers • Zen Garden Koi Pond
+                Bezpłatny parking Valet • Prywatne sale VIP • Ogród Zen ze stawem Koi
               </p>
             </div>
           </div>
         </div>
 
         <div className="mt-10 flex flex-col items-center justify-between gap-4 border-t border-white/10 pt-6 text-xs text-stone-500 sm:flex-row">
-          <p>© 2026 Ordeno Restaurant. All rights reserved.</p>
-          <p>Oriental Haute Gastronomy & Private VIP Suites.</p>
+          <p>© 2026 Restauracja Ordeno. Wszelkie prawa zastrzeżone.</p>
+          <p>Wykwintna kuchnia orientalna i prywatne apartamenty VIP.</p>
         </div>
       </div>
     </footer>

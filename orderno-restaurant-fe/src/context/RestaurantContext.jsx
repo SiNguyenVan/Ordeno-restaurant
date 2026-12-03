@@ -5,8 +5,9 @@ import React, {
   useMemo,
   useCallback,
   useRef,
+  useEffect,
 } from 'react';
-import { itemMenuAPI } from '../services';
+import { itemMenuAPI, settingAPI } from '../services';
 
 const RestaurantContext = createContext(null);
 const CART_STORAGE_KEY = 'ordeno_cart';
@@ -34,9 +35,9 @@ export function normalizeDish(dish) {
     originalPrice: Number(dish.original_price),
     discount_price: dish.discount_price != null ? Number(dish.discount_price) : null,
     discount_percent: dish.discount_percent,
-    image: dish.image_url || dish.image,
-    image_url: dish.image_url || dish.image,
-    unit: attrs.unit || dish.unit || 'portion',
+    image: dish.image_url,
+    image_url: dish.image_url,
+    unit: attrs.unit ?? dish.unit ?? '',
     category_name: dish.category_name,
     is_available: dish.is_available !== 0,
   };
@@ -87,6 +88,49 @@ export function RestaurantProvider({ children }) {
   const [preselectedSpaceId, setPreselectedSpaceId] = useState(null);
   const [latestBooking, setLatestBooking] = useState(null);
   const [toastMsg, setToastMsg] = useState(null);
+  const [restaurantInfo, setRestaurantInfo] = useState({});
+
+  // Fetch restaurant settings (RESTAURANT_INFO) on mount via getAllByType
+  useEffect(() => {
+    let isMounted = true;
+    async function loadRestaurantInfo() {
+      try {
+        const items = await settingAPI.getAllByType('RESTAURANT_INFO');
+        if (isMounted && Array.isArray(items)) {
+          const info = {};
+          items.forEach((item) => {
+            if (item?.key) info[item.key] = item.value;
+          });
+          setRestaurantInfo(info);
+        }
+      } catch (err) {
+        console.error('Failed to load restaurant info settings from DB:', err);
+      }
+    }
+    loadRestaurantInfo();
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  const refreshRestaurantInfo = useCallback(async () => {
+    try {
+      const items = await settingAPI.getAllByType('RESTAURANT_INFO');
+      if (Array.isArray(items)) {
+        const info = {};
+        items.forEach((item) => {
+          if (item?.key) info[item.key] = item.value;
+        });
+        setRestaurantInfo((prev) => ({
+          ...prev,
+          ...info,
+        }));
+        return info;
+      }
+    } catch (err) {
+      console.error('Failed to refresh restaurant info settings:', err);
+    }
+  }, []);
 
   // Raw cart items stored in localStorage [{ cartItemId, id, quantity, note }]
   const [storedCart, setStoredCart] = useState(() => getStoredCart());
@@ -251,7 +295,7 @@ export function RestaurantProvider({ children }) {
         dishCacheRef.current[dishId] = normalized;
       }
 
-      showToast(`Added "${dish.name}" to cart!`);
+      showToast(`Dodano „${dish.name}” do koszyka!`);
     },
     [showToast]
   );
@@ -319,7 +363,7 @@ export function RestaurantProvider({ children }) {
   const confirmBooking = useCallback(
     (booking) => {
       setLatestBooking(booking);
-      showToast(`Reservation #${booking.code} confirmed successfully!`);
+      showToast(`Rezerwacja #${booking.code} została potwierdzona!`);
     },
     [showToast]
   );
@@ -348,6 +392,8 @@ export function RestaurantProvider({ children }) {
       confirmBooking,
       toastMsg,
       showToast,
+      restaurantInfo,
+      refreshRestaurantInfo,
       storedCart,
       cartItems,
       cartCount,
@@ -366,6 +412,8 @@ export function RestaurantProvider({ children }) {
       confirmBooking,
       toastMsg,
       showToast,
+      restaurantInfo,
+      refreshRestaurantInfo,
       storedCart,
       cartItems,
       cartCount,

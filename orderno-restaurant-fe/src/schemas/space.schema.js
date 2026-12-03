@@ -3,21 +3,21 @@ import { z } from 'zod';
 export const spaceTypeFormSchema = z
   .object({
     code: z
-      .string({ required_error: 'Space code is required' })
+      .string({ required_error: 'Kod przestrzeni jest wymagany' })
       .trim()
       .toUpperCase()
-      .min(2, 'Code must be at least 2 characters')
-      .max(30, 'Code cannot exceed 30 characters')
+      .min(2, 'Kod musi mieć co najmniej 2 znaki')
+      .max(30, 'Kod nie może przekraczać 30 znaków')
       .regex(
         /^[A-Z0-9_-]+$/,
-        'Code must contain only uppercase letters, numbers, hyphens or underscores'
+        'Kod może zawierać wyłącznie wielkie litery, cyfry, myślniki lub podkreślenia'
       ),
 
     name: z
-      .string({ required_error: 'Space type name is required' })
+      .string({ required_error: 'Nazwa przestrzeni jest wymagana' })
       .trim()
-      .min(2, 'Name must be at least 2 characters')
-      .max(100, 'Name cannot exceed 100 characters'),
+      .min(2, 'Nazwa musi mieć co najmniej 2 znaki')
+      .max(100, 'Nazwa nie może przekraczać 100 znaków'),
 
     description: z.string().trim().optional().or(z.literal('')),
 
@@ -28,30 +28,30 @@ export const spaceTypeFormSchema = z
       .or(z.literal(''))
       .refine(
         (val) => !val || /^https?:\/\/.+/.test(val),
-        'Image URL must start with http:// or https://'
+        'Adres URL zdjęcia musi zaczynać się od http:// lub https://'
       ),
 
     total_quantity: z.coerce
-      .number({ required_error: 'Total room units is required' })
-      .int('Must be an integer')
-      .min(1, 'Quantity must be at least 1')
+      .number({ required_error: 'Łączna liczba sal/stolików jest wymagana' })
+      .int('Musi być liczbą całkowitą')
+      .min(1, 'Liczba musi wynosić co najmniej 1')
       .default(1),
 
     min_capacity: z.coerce
       .number()
-      .int('Minimum capacity must be an integer')
-      .min(1, 'Minimum capacity must be at least 1')
+      .int('Minimalna pojemność musi być liczbą całkowitą')
+      .min(1, 'Minimalna pojemność musi wynosić co najmniej 1')
       .default(1),
 
     max_capacity: z.coerce
-      .number({ required_error: 'Maximum capacity is required' })
-      .int('Maximum capacity must be an integer')
-      .min(1, 'Maximum capacity must be at least 1')
+      .number({ required_error: 'Maksymalna pojemność jest wymagana' })
+      .int('Maksymalna pojemność musi być liczbą całkowitą')
+      .min(1, 'Maksymalna pojemność musi wynosić co najmniej 1')
       .default(6),
 
     surcharge_fee: z.coerce
       .number()
-      .min(0, 'Surcharge fee cannot be negative')
+      .min(0, 'Opłata dodatkowa nie może być ujemna')
       .default(0),
 
     sort_order: z.coerce.number().int().optional().default(0),
@@ -63,7 +63,7 @@ export const spaceTypeFormSchema = z
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['max_capacity'],
-        message: 'Max capacity cannot be smaller than min capacity',
+        message: 'Maksymalna pojemność nie może być mniejsza niż minimalna',
       });
     }
   });

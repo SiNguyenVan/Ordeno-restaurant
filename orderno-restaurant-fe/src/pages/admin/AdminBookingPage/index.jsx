@@ -19,9 +19,12 @@ import {
   Loader2,
   RotateCw,
   X,
+  XCircle,
   PartyPopper,
   Truck,
   Compass,
+  ExternalLink,
+  CreditCard,
 } from 'lucide-react';
 import { bookingAPI, spaceTypeAPI } from '../../../services';
 import {
@@ -32,30 +35,43 @@ import {
 import { formatVND } from '../../../utils';
 
 const STATUS_BADGE_MAP = {
-  PENDING: {
-    label: 'Pending',
+  WAITING_CONFIRMATION: {
+    label: 'Oczekuje na potwierdzenie',
     className: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
     dotClass: 'bg-amber-400 animate-pulse',
   },
-  CONFIRMED: {
-    label: 'Confirmed',
+  CONFIRM: {
+    label: 'Potwierdzona',
     className: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
     dotClass: 'bg-emerald-400',
   },
-  SEATED: {
-    label: 'Seated',
-    className: 'bg-sky-500/15 text-sky-300 border-sky-500/30',
-    dotClass: 'bg-sky-400 animate-pulse',
-  },
-  COMPLETED: {
-    label: 'Completed',
-    className: 'bg-purple-500/15 text-purple-300 border-purple-500/30',
-    dotClass: 'bg-purple-400',
-  },
-  CANCELLED: {
-    label: 'Cancelled',
+  CANCEL: {
+    label: 'Anulowana',
     className: 'bg-rose-500/15 text-rose-300 border-rose-500/30',
     dotClass: 'bg-rose-400',
+  },
+};
+
+const PAYMENT_STATUS_BADGE_MAP = {
+  PAID: {
+    label: 'Opłacono',
+    className: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+  },
+  PENDING: {
+    label: 'Oczekuje (PayU)',
+    className: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+  },
+  FAILED: {
+    label: 'Niepowodzenie',
+    className: 'bg-rose-500/15 text-rose-300 border-rose-500/30',
+  },
+  CANCELLED: {
+    label: 'Anulowano płatność',
+    className: 'bg-rose-500/15 text-rose-300 border-rose-500/30',
+  },
+  UNPAID: {
+    label: 'Nieopłacone',
+    className: 'bg-zinc-800 text-zinc-400 border-zinc-700',
   },
 };
 
@@ -85,7 +101,7 @@ export default function AdminBookingPage() {
   // Detail & Pre-order Modal
   const [detailBooking, setDetailBooking] = useState(null);
   const [quickNote, setQuickNote] = useState('');
-  const [quickStatus, setQuickStatus] = useState('CONFIRMED');
+  const [quickStatus, setQuickStatus] = useState('WAITING_CONFIRMATION');
   const [savingDetailNote, setSavingDetailNote] = useState(false);
 
   // Delete Confirm Modal
@@ -116,7 +132,7 @@ export default function AdminBookingPage() {
       guest_children: 0,
       event_type: '',
       special_requests: '',
-      status: 'CONFIRMED',
+      status: 'WAITING_CONFIRMATION',
       admin_note: '',
     },
   });
@@ -171,7 +187,7 @@ export default function AdminBookingPage() {
       setBookings(list);
     } catch (err) {
       console.error('Failed to load reservations:', err);
-      showToast(err.message || 'Failed to load reservations', 'error');
+      showToast(err.message || 'Nie udało się wczytać rezerwacji', 'error');
     } finally {
       setLoading(false);
     }
@@ -219,7 +235,7 @@ export default function AdminBookingPage() {
       guest_children: 0,
       event_type: '',
       special_requests: '',
-      status: 'CONFIRMED',
+      status: 'WAITING_CONFIRMATION',
       admin_note: '',
     });
     setFormModalOpen(true);
@@ -243,7 +259,7 @@ export default function AdminBookingPage() {
       guest_children: booking.guest_children || 0,
       event_type: booking.event_type || '',
       special_requests: booking.special_requests || '',
-      status: booking.status || 'PENDING',
+      status: booking.status || 'WAITING_CONFIRMATION',
       admin_note: booking.admin_note || '',
     });
     setFormModalOpen(true);
@@ -265,13 +281,13 @@ export default function AdminBookingPage() {
       if (editingBooking) {
         await bookingAPI.updateAdmin(editingBooking.id, payload);
         showToast(
-          `Reservation ${editingBooking.booking_code} updated successfully!`,
+          `Rezerwacja ${editingBooking.booking_code} została pomyślnie zaktualizowana!`,
           'success'
         );
       } else {
         const created = await bookingAPI.createAdmin(payload);
         showToast(
-          `New reservation ${created?.booking_code || ''} created successfully!`,
+          `Nowa rezerwacja ${created?.booking_code || ''} została pomyślnie utworzona!`,
           'success'
         );
       }
@@ -281,7 +297,7 @@ export default function AdminBookingPage() {
       fetchStats();
     } catch (err) {
       console.error('Error saving reservation:', err);
-      setFormModalError(err.message || 'Failed to save reservation');
+      setFormModalError(err.message || 'Nie udało się zapisać rezerwacji');
     }
   };
 
@@ -293,7 +309,7 @@ export default function AdminBookingPage() {
         admin_note: booking.admin_note,
       });
       showToast(
-        `Reservation ${booking.booking_code} marked as ${STATUS_BADGE_MAP[nextStatus]?.label || nextStatus}`,
+        `Rezerwacja ${booking.booking_code} oznaczona jako: ${STATUS_BADGE_MAP[nextStatus]?.label || nextStatus}`,
         'success'
       );
       setBookings((prev) =>
@@ -306,7 +322,7 @@ export default function AdminBookingPage() {
       fetchStats();
     } catch (err) {
       console.error('Failed to update status:', err);
-      showToast(err.message || 'Could not update reservation status', 'error');
+      showToast(err.message || 'Nie udało się zaktualizować statusu rezerwacji', 'error');
     } finally {
       setUpdatingStatusId(null);
     }
@@ -314,7 +330,7 @@ export default function AdminBookingPage() {
 
   const handleOpenDetailModal = (booking) => {
     setDetailBooking(booking);
-    setQuickStatus(booking.status || 'PENDING');
+    setQuickStatus(booking.status || 'WAITING_CONFIRMATION');
     setQuickNote(booking.admin_note || '');
   };
 
@@ -326,12 +342,12 @@ export default function AdminBookingPage() {
         status: quickStatus,
         admin_note: quickNote,
       });
-      showToast(`Reservation ${detailBooking.booking_code} updated!`, 'success');
+      showToast(`Rezerwacja ${detailBooking.booking_code} została zaktualizowana!`, 'success');
       setDetailBooking(updated || { ...detailBooking, status: quickStatus, admin_note: quickNote });
       fetchBookings();
       fetchStats();
     } catch (err) {
-      showToast(err.message || 'Failed to update reservation note', 'error');
+      showToast(err.message || 'Nie udało się zaktualizować notatki rezerwacji', 'error');
     } finally {
       setSavingDetailNote(false);
     }
@@ -343,7 +359,7 @@ export default function AdminBookingPage() {
     try {
       await bookingAPI.deleteAdmin(deleteConfirmBooking.id);
       showToast(
-        `Reservation ${deleteConfirmBooking.booking_code} has been removed.`,
+        `Rezerwacja ${deleteConfirmBooking.booking_code} została usunięta.`,
         'success'
       );
       setDeleteConfirmBooking(null);
@@ -354,19 +370,17 @@ export default function AdminBookingPage() {
       fetchStats();
     } catch (err) {
       console.error('Delete reservation error:', err);
-      showToast(err.message || 'Failed to delete reservation', 'error');
+      showToast(err.message || 'Nie udało się usunąć rezerwacji', 'error');
     } finally {
       setDeleting(false);
     }
   };
 
   const statusTabs = [
-    { id: 'ALL', label: 'All Reservations', count: stats?.total_bookings },
-    { id: 'PENDING', label: 'Pending', count: stats?.pending_count },
-    { id: 'CONFIRMED', label: 'Confirmed', count: stats?.confirmed_count },
-    { id: 'SEATED', label: 'Seated', count: stats?.seated_count },
-    { id: 'COMPLETED', label: 'Completed', count: stats?.completed_count },
-    { id: 'CANCELLED', label: 'Cancelled', count: stats?.cancelled_count },
+    { id: 'ALL', label: 'Wszystkie rezerwacje', count: stats?.total_bookings },
+    { id: 'WAITING_CONFIRMATION', label: 'Oczekujące', count: stats?.waiting_confirmation_count },
+    { id: 'CONFIRM', label: 'Potwierdzone', count: stats?.confirm_count },
+    { id: 'CANCEL', label: 'Anulowane', count: stats?.cancel_count },
   ];
 
   return (
@@ -374,7 +388,7 @@ export default function AdminBookingPage() {
       {/* Toast Notification */}
       {toast && (
         <div
-          className={`fixed bottom-6 right-6 z-50 flex items-center gap-3 px-5 py-3.5 rounded-xl shadow-2xl border text-sm font-medium transition-all ${
+          className={`fixed bottom-6 left-4 right-4 sm:left-auto sm:right-6 sm:max-w-md z-50 flex items-center gap-3 px-5 py-3.5 rounded-xl shadow-2xl border text-sm font-medium transition-all ${
             toast.type === 'error'
               ? 'bg-rose-950/90 text-rose-200 border-rose-800 backdrop-blur-md'
               : 'bg-emerald-950/90 text-emerald-200 border-emerald-800 backdrop-blur-md'
@@ -397,14 +411,14 @@ export default function AdminBookingPage() {
               <CalendarCheck className="w-5 h-5" />
             </span>
             <span className="text-xs font-semibold uppercase tracking-wider text-amber-500/90">
-              Concierge & Hospitality Desk
+              Recepcja i obsługa gości
             </span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-serif tracking-tight text-zinc-100">
-            Reservations, Banquets & Delivery
+            Rezerwacje, bankiety i dostawy
           </h1>
           <p className="text-sm text-zinc-400 mt-1">
-            Coordinate table reservations, private VIP suites, event banquets, and home delivery orders.
+            Koordynuj rezerwacje stolików, prywatne sale VIP, przyjęcia okolicznościowe i zamówienia z dostawą.
           </p>
         </div>
 
@@ -415,7 +429,7 @@ export default function AdminBookingPage() {
               fetchBookings();
             }}
             className="p-2.5 rounded-xl border border-zinc-800 text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/60 transition-colors"
-            title="Refresh reservations"
+            title="Odśwież rezerwacje"
           >
             <RotateCw className="w-4 h-4" />
           </button>
@@ -425,7 +439,7 @@ export default function AdminBookingPage() {
             className="flex items-center gap-2 px-4 py-2.5 bg-amber-500 hover:bg-amber-600 text-zinc-950 font-medium rounded-xl text-sm transition-all shadow-lg shadow-amber-500/20 active:scale-[0.98]"
           >
             <Plus className="w-4 h-4" />
-            <span>New Reservation</span>
+            <span>Nowa rezerwacja</span>
           </button>
         </div>
       </div>
@@ -435,7 +449,7 @@ export default function AdminBookingPage() {
         <div className="bg-zinc-900/60 border border-zinc-800/80 rounded-2xl p-4 sm:p-5 backdrop-blur-sm">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium uppercase tracking-wider text-zinc-400">
-              Total Reservations
+              Wszystkie rezerwacje
             </span>
             <CalendarCheck className="w-4 h-4 text-sky-400" />
           </div>
@@ -444,28 +458,28 @@ export default function AdminBookingPage() {
           </div>
           <p className="text-xs text-zinc-500 mt-1">
             {stats
-              ? `${stats.party_event_count || 0} events • ${stats.delivery_count || 0} delivery orders`
-              : 'All active bookings'}
+              ? `${stats.party_event_count || 0} przyjęć • ${stats.delivery_count || 0} dostaw`
+              : 'Wszystkie aktywne rezerwacje'}
           </p>
         </div>
 
         <div className="bg-zinc-900/60 border border-amber-500/20 rounded-2xl p-4 sm:p-5 backdrop-blur-sm">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium uppercase tracking-wider text-amber-400/90">
-              Pending Action
+              Wymagają reakcji
             </span>
             <Clock className="w-4 h-4 text-amber-400" />
           </div>
           <div className="text-2xl sm:text-3xl font-serif text-amber-400 mt-2 font-semibold">
             {stats ? stats.pending_count : '—'}
           </div>
-          <p className="text-xs text-zinc-500 mt-1">Awaiting concierge confirmation</p>
+          <p className="text-xs text-zinc-500 mt-1">Oczekują na potwierdzenie recepcji</p>
         </div>
 
         <div className="bg-zinc-900/60 border border-zinc-800/80 rounded-2xl p-4 sm:p-5 backdrop-blur-sm">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium uppercase tracking-wider text-zinc-400">
-              Confirmed & Seated
+              Potwierdzone i przy stoliku
             </span>
             <CheckCircle2 className="w-4 h-4 text-emerald-400" />
           </div>
@@ -474,23 +488,23 @@ export default function AdminBookingPage() {
           </div>
           <p className="text-xs text-zinc-500 mt-1">
             {stats
-              ? `${stats.confirmed_count || 0} confirmed • ${stats.seated_count || 0} seated`
-              : 'Ready for service'}
+              ? `${stats.confirmed_count || 0} potwierdzonych • ${stats.seated_count || 0} przy stoliku`
+              : 'Gotowe do obsługi'}
           </p>
         </div>
 
         <div className="bg-zinc-900/60 border border-zinc-800/80 rounded-2xl p-4 sm:p-5 backdrop-blur-sm">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium uppercase tracking-wider text-zinc-400">
-              Expected Patrons
+              Oczekiwani goście
             </span>
             <Users className="w-4 h-4 text-purple-400" />
           </div>
           <div className="text-2xl sm:text-3xl font-serif text-purple-400 mt-2 font-semibold">
-            {stats ? `${stats.total_guests} Guests` : '—'}
+            {stats ? `${stats.total_guests} gości` : '—'}
           </div>
           <p className="text-xs text-zinc-500 mt-1">
-            {stats ? `Est. value: ${formatVND(stats.estimated_revenue || 0)}` : 'Total party size'}
+            {stats ? `Szac. wartość: ${formatVND(stats.estimated_revenue || 0)}` : 'Łączna liczba gości'}
           </p>
         </div>
       </div>
@@ -534,7 +548,7 @@ export default function AdminBookingPage() {
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search booking code, guest name, phone, event..."
+              placeholder="Szukaj po kodzie rezerwacji, nazwisku gościa, telefonie, okazji..."
               className="w-full pl-10 pr-4 py-2 bg-zinc-800/60 border border-zinc-700/60 rounded-xl text-sm text-zinc-200 placeholder-zinc-500 focus:outline-none focus:border-amber-500/60 transition-colors"
             />
           </div>
@@ -545,7 +559,7 @@ export default function AdminBookingPage() {
             onChange={(e) => setSelectedSpaceType(e.target.value)}
             className="bg-zinc-800/60 border border-zinc-700/60 text-zinc-300 rounded-xl text-sm px-3 py-2 focus:outline-none focus:border-amber-500/60 transition-colors"
           >
-            <option value="ALL">All Dining Spaces</option>
+            <option value="ALL">Wszystkie strefy</option>
             {spaceTypes.map((st) => (
               <option key={st.id} value={st.id}>
                 {st.name}
@@ -559,10 +573,10 @@ export default function AdminBookingPage() {
             onChange={(e) => setSelectedType(e.target.value)}
             className="bg-zinc-800/60 border border-zinc-700/60 text-zinc-300 rounded-xl text-sm px-3 py-2 focus:outline-none focus:border-amber-500/60 transition-colors"
           >
-            <option value="ALL">All Reservation Types</option>
-            <option value="REGULAR_TABLE">Regular Table / Suite</option>
-            <option value="PARTY_EVENT">Banquet & Party Event</option>
-            <option value="DELIVERY">Home Delivery / Ship</option>
+            <option value="ALL">Wszystkie typy rezerwacji</option>
+            <option value="REGULAR_TABLE">Stolik / Sala standardowa</option>
+            <option value="PARTY_EVENT">Bankiet i przyjęcie</option>
+            <option value="DELIVERY">Dostawa do domu</option>
           </select>
 
           {/* Date Filter */}
@@ -578,14 +592,14 @@ export default function AdminBookingPage() {
               onClick={() => setSelectedDate(todayStr)}
               className="px-2.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-medium text-amber-400 border border-zinc-700 transition-colors"
             >
-              Today
+              Dzisiaj
             </button>
             {selectedDate && (
               <button
                 type="button"
                 onClick={() => setSelectedDate('')}
                 className="p-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-400 hover:text-zinc-200 border border-zinc-700 transition-colors"
-                title="Clear date filter"
+                title="Wyczyść filtr daty"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -598,26 +612,26 @@ export default function AdminBookingPage() {
       {loading ? (
         <div className="min-h-[320px] flex flex-col items-center justify-center gap-3">
           <Loader2 className="w-8 h-8 text-amber-500 animate-spin" />
-          <p className="text-sm text-zinc-400">Loading reservations schedule...</p>
+          <p className="text-sm text-zinc-400">Wczytywanie harmonogramu rezerwacji...</p>
         </div>
       ) : bookings.length === 0 ? (
         <div className="min-h-[300px] border border-dashed border-zinc-800 rounded-2xl flex flex-col items-center justify-center p-8 text-center bg-zinc-900/30">
           <CalendarCheck className="w-12 h-12 text-zinc-600 mb-3" />
-          <h3 className="text-lg font-serif text-zinc-300">No Reservations Found</h3>
+          <h3 className="text-lg font-serif text-zinc-300">Nie znaleziono rezerwacji</h3>
           <p className="text-sm text-zinc-500 max-w-sm mt-1 mb-5">
             {search ||
             selectedSpaceType !== 'ALL' ||
             selectedStatus !== 'ALL' ||
             selectedType !== 'ALL' ||
             selectedDate
-              ? 'No reservations match your active filters. Try clearing some filters.'
-              : 'Create a new table or banquet reservation to get started.'}
+              ? 'Żadna rezerwacja nie spełnia aktywnych filtrów. Spróbuj wyczyścić część filtrów.'
+              : 'Utwórz nową rezerwację stolika lub przyjęcia, aby rozpocząć.'}
           </p>
           <button
             onClick={handleOpenCreateModal}
             className="px-4 py-2 bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 border border-amber-500/30 rounded-xl text-sm font-medium transition-colors"
           >
-            + Create New Reservation
+            + Utwórz nową rezerwację
           </button>
         </div>
       ) : (
@@ -626,18 +640,18 @@ export default function AdminBookingPage() {
             <table className="w-full text-left text-sm text-zinc-300">
               <thead className="bg-zinc-800/50 text-xs uppercase tracking-wider text-zinc-400 border-b border-zinc-800">
                 <tr>
-                  <th className="py-3.5 px-4 font-semibold">Reservation Code</th>
-                  <th className="py-3.5 px-4 font-semibold">Guest Details</th>
-                  <th className="py-3.5 px-4 font-semibold">Dining Space / Format</th>
-                  <th className="py-3.5 px-4 font-semibold">Schedule & Guests</th>
-                  <th className="py-3.5 px-4 font-semibold">Pre-ordered Menu</th>
-                  <th className="py-3.5 px-4 font-semibold text-center">Status & Quick Action</th>
-                  <th className="py-3.5 px-4 font-semibold text-right">Actions</th>
+                  <th className="py-3.5 px-4 font-semibold">Kod rezerwacji</th>
+                  <th className="py-3.5 px-4 font-semibold">Dane gościa</th>
+                  <th className="py-3.5 px-4 font-semibold">Strefa / Forma</th>
+                  <th className="py-3.5 px-4 font-semibold">Termin i goście</th>
+                  <th className="py-3.5 px-4 font-semibold">Zamówione dania</th>
+                  <th className="py-3.5 px-4 font-semibold text-center">Status i szybkie akcje</th>
+                  <th className="py-3.5 px-4 font-semibold text-right">Akcje</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-800/60">
                 {bookings.map((booking) => {
-                  const statusMeta = STATUS_BADGE_MAP[booking.status] || STATUS_BADGE_MAP.PENDING;
+                  const statusMeta = STATUS_BADGE_MAP[booking.status] || STATUS_BADGE_MAP.WAITING_CONFIRMATION;
                   const isParty = booking.booking_type === 'PARTY_EVENT';
                   const isDelivery = booking.booking_type === 'DELIVERY';
                   const hasPreorder = Number(booking.preorder_items_count) > 0;
@@ -653,22 +667,44 @@ export default function AdminBookingPage() {
                           {isParty ? (
                             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold uppercase tracking-wider bg-purple-500/15 text-purple-300 border border-purple-500/30">
                               <PartyPopper className="w-3 h-3" />
-                              <span>Party Event</span>
+                              <span>Przyjęcie</span>
                             </span>
                           ) : isDelivery ? (
                             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold uppercase tracking-wider bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
                               <Truck className="w-3 h-3" />
-                              <span>Delivery / Ship</span>
+                              <span>Dostawa</span>
                             </span>
                           ) : (
                             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold uppercase tracking-wider bg-zinc-800 text-zinc-400 border border-zinc-700">
-                              <span>Regular Dining</span>
+                              <span>Stolik</span>
                             </span>
                           )}
                         </div>
                         {booking.event_type && (
                           <div className="text-xs text-purple-300/90 mt-1 line-clamp-1">
                             {booking.event_type}
+                          </div>
+                        )}
+                        {(booking.payment_method === 'PAYU' || booking.payment) && (
+                          <div className="mt-1.5 flex flex-wrap items-center gap-1">
+                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                              <CreditCard className="w-2.5 h-2.5" />
+                              <span>{booking.payment?.provider || booking.payment_method}</span>
+                            </span>
+                            {booking.payment_status && (
+                              <span
+                                className={`inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-semibold border ${
+                                  (PAYMENT_STATUS_BADGE_MAP[booking.payment_status] || PAYMENT_STATUS_BADGE_MAP.UNPAID).className
+                                }`}
+                              >
+                                {(PAYMENT_STATUS_BADGE_MAP[booking.payment_status] || PAYMENT_STATUS_BADGE_MAP.UNPAID).label}
+                              </span>
+                            )}
+                          </div>
+                        )}
+                        {booking.payment?.provider_order_id && (
+                          <div className="mt-0.5 font-mono text-[10px] text-zinc-500 truncate max-w-[160px]" title={booking.payment.provider_order_id}>
+                            PayU: {booking.payment.provider_order_id}
                           </div>
                         )}
                       </td>
@@ -699,23 +735,47 @@ export default function AdminBookingPage() {
                           <div>
                             <div className="inline-flex items-center gap-1.5 text-xs sm:text-sm text-cyan-400 font-medium">
                               <Truck className="w-3.5 h-3.5" />
-                              <span>Home Delivery Dispatch</span>
+                              <span>Wysyłka z dostawą do domu</span>
                             </div>
-                            <div className="text-[11px] text-zinc-500 mt-0.5">
-                              No dining room required
+                            <div className="text-[11px] text-zinc-400 mt-0.5 space-y-0.5">
+                              {booking.transport_type && (
+                                <div className="font-mono text-amber-300">
+                                  Transport: {booking.transport_type}
+                                </div>
+                              )}
+                              {booking.stuart_id && (
+                                <div className="font-mono text-zinc-300">
+                                  Stuart ID: #{booking.stuart_id}
+                                </div>
+                              )}
+                              <div>
+                                {booking.delivery_status
+                                  ? `Status Stuart: ${String(booking.delivery_status).toUpperCase()}`
+                                  : 'Oczekuje na nadanie Stuart'}
+                              </div>
                             </div>
+                            {(booking.stuart_tracking_url || booking.delivery_tracking_url) && (
+                              <a
+                                href={booking.stuart_tracking_url || booking.delivery_tracking_url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="mt-1 inline-flex items-center gap-1 rounded-md border border-emerald-500/30 bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-300 hover:bg-emerald-500/25 transition-colors"
+                              >
+                                <span>Śledź kuriera</span>
+                                <ExternalLink className="w-3 h-3" />
+                              </a>
+                            )}
                           </div>
                         ) : (
                           <div>
                             <div className="flex items-center gap-1.5 font-medium text-sky-400 text-xs sm:text-sm">
                               <Compass className="w-3.5 h-3.5 shrink-0" />
                               <span>
-                                {booking.space_display_name || `Space #${booking.space_type_id}`}
+                                {booking.space_display_name || `Strefa #${booking.space_type_id}`}
                               </span>
                             </div>
                             <div className="text-[11px] text-zinc-500 font-mono mt-0.5">
-                              {booking.rooms_requested || 1} room/unit
-                              {booking.rooms_requested > 1 ? 's' : ''} requested
+                              {booking.rooms_requested || 1} szt. (sala / stolik)
                             </div>
                           </div>
                         )}
@@ -731,14 +791,14 @@ export default function AdminBookingPage() {
                           <Clock className="w-3.5 h-3.5 text-zinc-500" />
                           <span>
                             {booking.booking_time ? booking.booking_time.substring(0, 5) : '19:00'}{' '}
-                            ({booking.duration_minutes || 120}m)
+                            ({booking.duration_minutes || 120} min)
                           </span>
                         </div>
                         <div className="inline-flex items-center gap-1 text-xs text-zinc-300 bg-zinc-800/80 px-2 py-0.5 rounded-md border border-zinc-700/60 mt-1.5">
                           <Users className="w-3 h-3 text-amber-400" />
                           <span>
-                            {booking.guest_adults} Adults
-                            {booking.guest_children > 0 ? `, ${booking.guest_children} Kids` : ''}
+                            {booking.guest_adults} dorosłych
+                            {booking.guest_children > 0 ? `, ${booking.guest_children} dzieci` : ''}
                           </span>
                         </div>
                       </td>
@@ -752,7 +812,7 @@ export default function AdminBookingPage() {
                               className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-400 hover:text-emerald-300 transition-colors"
                             >
                               <UtensilsCrossed className="w-3.5 h-3.5" />
-                              <span>{booking.preorder_items_count} Pre-ordered Dishes</span>
+                              <span>{booking.preorder_items_count} zamówionych dań</span>
                             </button>
                             <div className="text-xs font-mono text-zinc-300 mt-0.5">
                               {formatVND(booking.preorder_total)}
@@ -760,10 +820,10 @@ export default function AdminBookingPage() {
                           </div>
                         ) : booking.estimated_budget > 0 ? (
                           <div className="text-xs font-mono text-zinc-300">
-                            Est. Total: {formatVND(booking.estimated_budget)}
+                            Szac. suma: {formatVND(booking.estimated_budget)}
                           </div>
                         ) : (
-                          <span className="text-xs text-zinc-500">Order at table</span>
+                          <span className="text-xs text-zinc-500">Zamówienie przy stoliku</span>
                         )}
 
                         {booking.special_requests && (
@@ -771,7 +831,7 @@ export default function AdminBookingPage() {
                             className="text-[11px] text-zinc-400 italic mt-1 line-clamp-1 max-w-[200px]"
                             title={booking.special_requests}
                           >
-                            "{booking.special_requests}"
+                            „{booking.special_requests}”
                           </p>
                         )}
                       </td>
@@ -789,52 +849,49 @@ export default function AdminBookingPage() {
                           {updatingStatusId === booking.id ? (
                             <Loader2 className="w-4 h-4 text-amber-400 animate-spin" />
                           ) : (
-                            <div className="flex items-center justify-center gap-1">
-                              {booking.status === 'PENDING' && (
+                            <div className="flex flex-wrap items-center justify-center gap-1.5">
+                              {booking.status === 'WAITING_CONFIRMATION' && (
                                 <>
                                   <button
-                                    onClick={() => handleQuickStatusChange(booking, 'CONFIRMED')}
-                                    className="px-2 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-[11px] font-medium transition-colors"
-                                    title="Confirm Reservation"
+                                    onClick={() => handleQuickStatusChange(booking, 'CONFIRM')}
+                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-[11px] font-medium transition-colors"
+                                    title="Potwierdź rezerwację"
                                   >
-                                    Confirm
+                                    <CheckCircle2 className="w-3 h-3" />
+                                    <span>Potwierdź</span>
                                   </button>
                                   <button
-                                    onClick={() => handleQuickStatusChange(booking, 'CANCELLED')}
-                                    className="px-2 py-1 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/20 text-[11px] font-medium transition-colors"
-                                    title="Cancel Reservation"
+                                    onClick={() => handleQuickStatusChange(booking, 'CANCEL')}
+                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/20 text-[11px] font-medium transition-colors"
+                                    title="Anuluj rezerwację"
                                   >
-                                    Cancel
+                                    <XCircle className="w-3 h-3" />
+                                    <span>Anuluj</span>
                                   </button>
                                 </>
                               )}
 
-                              {booking.status === 'CONFIRMED' && (
-                                <>
-                                  <button
-                                    onClick={() => handleQuickStatusChange(booking, 'SEATED')}
-                                    className="px-2 py-1 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 text-[11px] font-medium transition-colors"
-                                    title="Check-in / Seat Guest"
-                                  >
-                                    Check-in
-                                  </button>
-                                  <button
-                                    onClick={() => handleQuickStatusChange(booking, 'CANCELLED')}
-                                    className="px-2 py-1 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/20 text-[11px] font-medium transition-colors"
-                                    title="Cancel Reservation"
-                                  >
-                                    Cancel
-                                  </button>
-                                </>
-                              )}
-
-                              {booking.status === 'SEATED' && (
+                              {booking.status === 'CONFIRM' && (
                                 <button
-                                  onClick={() => handleQuickStatusChange(booking, 'COMPLETED')}
-                                  className="px-2.5 py-1 rounded-lg bg-purple-500/15 hover:bg-purple-500/25 text-purple-300 border border-purple-500/30 text-[11px] font-medium transition-colors"
-                                  title="Mark Dining Completed"
+                                  onClick={() => handleQuickStatusChange(booking, 'CANCEL')}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/20 text-[11px] font-medium transition-colors"
+                                  title="Anuluj rezerwację"
                                 >
-                                  Complete
+                                  <XCircle className="w-3 h-3" />
+                                  <span>Anuluj</span>
+                                </button>
+                              )}
+
+                              {booking.status === 'CANCEL' && (
+                                <button
+                                  onClick={() =>
+                                    handleQuickStatusChange(booking, 'WAITING_CONFIRMATION')
+                                  }
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 text-[11px] font-medium transition-colors"
+                                  title="Przywróć do oczekujących"
+                                >
+                                  <RotateCw className="w-3 h-3" />
+                                  <span>Przywróć</span>
                                 </button>
                               )}
                             </div>
@@ -842,27 +899,29 @@ export default function AdminBookingPage() {
                         </div>
                       </td>
 
-                      {/* Actions */}
+                      {/* Quick Actions (View, Call, Delete - Edit disabled) */}
                       <td className="py-4 px-4 align-top text-right">
                         <div className="flex items-center justify-end gap-1.5">
+                          {booking.customer_phone && (
+                            <a
+                              href={`tel:${booking.customer_phone.replace(/\s+/g, '')}`}
+                              className="p-1.5 text-zinc-400 hover:text-emerald-400 hover:bg-emerald-950/30 rounded-lg transition-colors"
+                              title={`Zadzwoń: ${booking.customer_phone}`}
+                            >
+                              <Phone className="w-4 h-4" />
+                            </a>
+                          )}
                           <button
                             onClick={() => handleOpenDetailModal(booking)}
                             className="p-1.5 text-zinc-400 hover:text-amber-400 hover:bg-zinc-800 rounded-lg transition-colors"
-                            title="View Full Details & Pre-ordered Menu"
+                            title="Pokaż pełne szczegóły i zamówione dania"
                           >
                             <Eye className="w-4 h-4" />
                           </button>
                           <button
-                            onClick={() => handleOpenEditModal(booking)}
-                            className="p-1.5 text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800 rounded-lg transition-colors"
-                            title="Edit Reservation"
-                          >
-                            <Edit2 className="w-4 h-4" />
-                          </button>
-                          <button
                             onClick={() => setDeleteConfirmBooking(booking)}
                             className="p-1.5 text-zinc-500 hover:text-rose-400 hover:bg-rose-950/30 rounded-lg transition-colors"
-                            title="Delete Reservation"
+                            title="Usuń rezerwację"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
@@ -888,9 +947,9 @@ export default function AdminBookingPage() {
             className="relative w-full max-w-3xl max-h-[88vh] flex flex-col bg-zinc-900 border border-zinc-800 rounded-2xl shadow-2xl overflow-hidden text-zinc-100"
           >
             {/* Sticky Header */}
-            <div className="shrink-0 flex items-start justify-between px-6 py-4 border-b border-zinc-800 bg-zinc-900">
+            <div className="shrink-0 flex items-start justify-between gap-3 px-4 sm:px-6 py-4 border-b border-zinc-800 bg-zinc-900">
               <div>
-                <div className="flex items-center gap-2.5">
+                <div className="flex flex-wrap items-center gap-2.5">
                   <span className="font-mono text-lg font-bold text-amber-400">
                     {detailBooking.booking_code}
                   </span>
@@ -903,22 +962,22 @@ export default function AdminBookingPage() {
                   </span>
                 </div>
                 <p className="text-xs text-zinc-400 mt-1">
-                  Created at {detailBooking.created_at} •{' '}
+                  Utworzono: {detailBooking.created_at} •{' '}
                   {detailBooking.booking_type === 'PARTY_EVENT'
-                    ? 'Banquet & Event Reservation'
+                    ? 'Rezerwacja bankietu i przyjęcia'
                     : detailBooking.booking_type === 'DELIVERY'
-                      ? 'Home Delivery / Ship Order'
-                      : 'Standard Table / Suite Reservation'}
+                      ? 'Zamówienie z dostawą do domu'
+                      : 'Standardowa rezerwacja stolika / sali'}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setDetailBooking(null)}
-                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-zinc-300 hover:text-white bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 rounded-xl transition-colors"
-                title="Close modal"
+                className="shrink-0 flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-zinc-300 hover:text-white bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 rounded-xl transition-colors"
+                title="Zamknij okno"
               >
                 <X className="w-4 h-4" />
-                <span>Close</span>
+                <span>Zamknij</span>
               </button>
             </div>
 
@@ -928,7 +987,7 @@ export default function AdminBookingPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-zinc-800/40 border border-zinc-800 rounded-2xl p-4">
                 <div className="space-y-2">
                   <div className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
-                    Guest Information
+                    Dane gościa
                   </div>
                   <div className="text-base font-semibold text-zinc-100">
                     {detailBooking.customer_name}
@@ -947,27 +1006,168 @@ export default function AdminBookingPage() {
 
                 <div className="space-y-2">
                   <div className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
-                    Space Allocation & Schedule
+                    Strefa i harmonogram
                   </div>
                   {detailBooking.booking_type === 'DELIVERY' ? (
                     <div className="inline-flex items-center gap-1.5 text-sm text-cyan-400 font-semibold">
                       <Truck className="w-4 h-4" />
-                      <span>Home Delivery Dispatch (No Dining Space Required)</span>
+                      <span>Dostawa do domu (sala nie jest wymagana)</span>
                     </div>
                   ) : (
                     <div className="text-sm text-sky-400 font-semibold">
-                      {detailBooking.space_display_name || `Space #${detailBooking.space_type_id}`} •{' '}
-                      {detailBooking.rooms_requested || 1} Room/Unit(s)
+                      {detailBooking.space_display_name || `Strefa #${detailBooking.space_type_id}`} •{' '}
+                      {detailBooking.rooms_requested || 1} szt. (sala / stolik)
                     </div>
                   )}
                   <div className="text-xs text-zinc-300 font-mono">
-                    {detailBooking.booking_date} at{' '}
+                    {detailBooking.booking_date} o godz.{' '}
                     {detailBooking.booking_time ? detailBooking.booking_time.substring(0, 5) : '19:00'}{' '}
-                    ({detailBooking.duration_minutes || 120} mins) • {detailBooking.guest_adults} Adults,{' '}
-                    {detailBooking.guest_children || 0} Children
+                    ({detailBooking.duration_minutes || 120} min) • {detailBooking.guest_adults} dorosłych,{' '}
+                    {detailBooking.guest_children || 0} dzieci
                   </div>
                 </div>
               </div>
+
+              {/* PayU Payment & Stuart Delivery Info */}
+              {(detailBooking.payment_method === 'PAYU' ||
+                detailBooking.payment ||
+                detailBooking.booking_type === 'DELIVERY' ||
+                detailBooking.delivery ||
+                detailBooking.stuart_id ||
+                detailBooking.transport_type) && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {/* PayU Payment Card */}
+                  <div className="bg-zinc-800/40 border border-zinc-800 rounded-2xl p-4 space-y-2 text-xs">
+                    <div className="flex items-center justify-between">
+                      <span className="flex items-center gap-1.5 font-semibold uppercase tracking-wider text-amber-400">
+                        <CreditCard className="w-3.5 h-3.5" />
+                        <span>Płatność PayU</span>
+                      </span>
+                      {detailBooking.payment_status && (
+                        <span
+                          className={`px-2 py-0.5 rounded-md text-[10px] font-semibold border ${
+                            (PAYMENT_STATUS_BADGE_MAP[detailBooking.payment_status] || PAYMENT_STATUS_BADGE_MAP.UNPAID).className
+                          }`}
+                        >
+                          {(PAYMENT_STATUS_BADGE_MAP[detailBooking.payment_status] || PAYMENT_STATUS_BADGE_MAP.UNPAID).label}
+                        </span>
+                      )}
+                    </div>
+                    <div className="space-y-1.5 text-zinc-300">
+                      <div className="flex justify-between gap-2">
+                        <span className="text-zinc-500">Metoda:</span>
+                        <span className="font-mono font-semibold text-zinc-100">
+                          {detailBooking.payment?.provider || detailBooking.payment_method}
+                        </span>
+                      </div>
+                      {detailBooking.payment?.provider_order_id && (
+                        <div className="flex justify-between gap-2">
+                          <span className="text-zinc-500">PayU Order ID:</span>
+                          <span className="font-mono text-zinc-200 break-all text-right">
+                            {detailBooking.payment.provider_order_id}
+                          </span>
+                        </div>
+                      )}
+                      {detailBooking.payment?.ext_order_id && (
+                        <div className="flex justify-between gap-2">
+                          <span className="text-zinc-500">Ext Order ID:</span>
+                          <span className="font-mono text-zinc-300 break-all text-right">
+                            {detailBooking.payment.ext_order_id}
+                          </span>
+                        </div>
+                      )}
+                      {detailBooking.payment?.status && (
+                        <div className="flex justify-between gap-2">
+                          <span className="text-zinc-500">Status transakcji:</span>
+                          <span className="font-mono font-semibold text-amber-300">
+                            {detailBooking.payment.status}
+                          </span>
+                        </div>
+                      )}
+                      {detailBooking.payment?.amount != null && (
+                        <div className="flex justify-between gap-2">
+                          <span className="text-zinc-500">Kwota PayU:</span>
+                          <span className="font-mono font-semibold text-emerald-400">
+                            {formatVND(detailBooking.payment.amount)}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Stuart Delivery Card */}
+                  <div className="bg-zinc-800/40 border border-zinc-800 rounded-2xl p-4 space-y-2 text-xs">
+                    <div className="flex items-center justify-between">
+                      <span className="flex items-center gap-1.5 font-semibold uppercase tracking-wider text-cyan-400">
+                        <Truck className="w-3.5 h-3.5" />
+                        <span>Dostawa Stuart</span>
+                      </span>
+                      {detailBooking.delivery_status && (
+                        <span className="px-2 py-0.5 rounded-md text-[10px] font-mono font-semibold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
+                          {String(detailBooking.delivery_status).toUpperCase()}
+                        </span>
+                      )}
+                    </div>
+                    <div className="space-y-1.5 text-zinc-300">
+                      <div className="flex justify-between gap-2">
+                        <span className="text-zinc-500">Rodzaj transportu:</span>
+                        <span className="font-mono font-semibold text-amber-300">
+                          {detailBooking.transport_type || '—'}
+                        </span>
+                      </div>
+                      <div className="flex justify-between gap-2">
+                        <span className="text-zinc-500">Stuart ID:</span>
+                        <span className="font-mono text-zinc-100">
+                          {detailBooking.stuart_id ? `#${detailBooking.stuart_id}` : '—'}
+                        </span>
+                      </div>
+                      {Number(detailBooking.shipping_fee) > 0 && (
+                        <div className="flex justify-between gap-2">
+                          <span className="text-zinc-500">Koszt dostawy:</span>
+                          <span className="font-mono font-semibold text-emerald-400">
+                            {formatVND(detailBooking.shipping_fee)}
+                          </span>
+                        </div>
+                      )}
+                      {detailBooking.courier_name && (
+                        <div className="flex justify-between gap-2">
+                          <span className="text-zinc-500">Kurier:</span>
+                          <span className="text-zinc-100">{detailBooking.courier_name}</span>
+                        </div>
+                      )}
+                      {detailBooking.courier_phone && (
+                        <div className="flex justify-between gap-2">
+                          <span className="text-zinc-500">Telefon kuriera:</span>
+                          <a
+                            href={`tel:${detailBooking.courier_phone}`}
+                            className="font-mono text-amber-400 hover:underline"
+                          >
+                            {detailBooking.courier_phone}
+                          </a>
+                        </div>
+                      )}
+                      {detailBooking.delivery?.error_message && (
+                        <div className="mt-1 rounded-lg border border-rose-500/30 bg-rose-500/10 p-2 text-[11px] text-rose-300">
+                          Błąd Stuart: {detailBooking.delivery.error_message}
+                        </div>
+                      )}
+                      {(detailBooking.stuart_tracking_url || detailBooking.delivery_tracking_url) && (
+                        <div className="pt-1">
+                          <a
+                            href={detailBooking.stuart_tracking_url || detailBooking.delivery_tracking_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/25 transition-colors"
+                          >
+                            <span>Otwórz link śledzenia Stuart</span>
+                            <ExternalLink className="w-3.5 h-3.5" />
+                          </a>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
 
               {/* Event / Special Requests */}
               {(detailBooking.event_type || detailBooking.special_requests) && (
@@ -975,7 +1175,7 @@ export default function AdminBookingPage() {
                   {detailBooking.event_type && (
                     <div className="flex items-center justify-between">
                       <span className="text-zinc-400 text-xs uppercase tracking-wider">
-                        Event / Order Title:
+                        Tytuł wydarzenia / zamówienia:
                       </span>
                       <span className="font-semibold text-purple-300">
                         {detailBooking.event_type}
@@ -985,7 +1185,7 @@ export default function AdminBookingPage() {
                   {detailBooking.estimated_budget > 0 && (
                     <div className="flex items-center justify-between">
                       <span className="text-zinc-400 text-xs uppercase tracking-wider">
-                        Estimated Budget:
+                        Szacowany budżet:
                       </span>
                       <span className="font-mono font-semibold text-emerald-400">
                         {formatVND(detailBooking.estimated_budget)}
@@ -995,10 +1195,10 @@ export default function AdminBookingPage() {
                   {detailBooking.special_requests && (
                     <div className="pt-2 border-t border-zinc-800">
                       <span className="text-zinc-400 text-xs uppercase tracking-wider block mb-1">
-                        Guest Special Requests / Delivery Address:
+                        Prośby specjalne gościa / Adres dostawy:
                       </span>
                       <p className="text-zinc-200 text-xs italic bg-zinc-900/70 p-3 rounded-xl border border-zinc-800">
-                        "{detailBooking.special_requests}"
+                        „{detailBooking.special_requests}”
                       </p>
                     </div>
                   )}
@@ -1010,23 +1210,23 @@ export default function AdminBookingPage() {
                 <h4 className="text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-3 flex items-center gap-2">
                   <UtensilsCrossed className="w-4 h-4 text-amber-400" />
                   <span>
-                    Pre-ordered Culinary Items ({detailBooking.items?.length || 0})
+                    Zamówione dania ({detailBooking.items?.length || 0})
                   </span>
                 </h4>
 
                 {!detailBooking.items || detailBooking.items.length === 0 ? (
                   <div className="p-4 rounded-xl bg-zinc-800/30 border border-zinc-800 text-xs text-zinc-500 text-center">
-                    No dishes were pre-ordered with this reservation. Guest will order at the table.
+                    Nie zamówiono wcześniej żadnych dań. Gość złoży zamówienie przy stoliku.
                   </div>
                 ) : (
-                  <div className="border border-zinc-800 rounded-xl overflow-hidden">
-                    <table className="w-full text-left text-xs text-zinc-300">
+                  <div className="border border-zinc-800 rounded-xl overflow-x-auto">
+                    <table className="w-full min-w-[420px] text-left text-xs text-zinc-300">
                       <thead className="bg-zinc-800/60 text-zinc-400 uppercase">
                         <tr>
-                          <th className="py-2.5 px-3">Dish</th>
-                          <th className="py-2.5 px-3 text-center">Qty</th>
-                          <th className="py-2.5 px-3 text-right">Unit Price</th>
-                          <th className="py-2.5 px-3 text-right">Subtotal</th>
+                          <th className="py-2.5 px-3">Danie</th>
+                          <th className="py-2.5 px-3 text-center">Ilość</th>
+                          <th className="py-2.5 px-3 text-right">Cena jedn.</th>
+                          <th className="py-2.5 px-3 text-right">Suma</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-zinc-800">
@@ -1034,11 +1234,11 @@ export default function AdminBookingPage() {
                           <tr key={item.id}>
                             <td className="py-2.5 px-3">
                               <div className="font-semibold text-zinc-100">
-                                {item.item_name || `Menu Item #${item.menu_item_id}`}
+                                {item.item_name || `Pozycja menu #${item.menu_item_id}`}
                               </div>
                               {item.note && (
                                 <div className="text-[11px] text-amber-400/90 italic mt-0.5">
-                                  Chef Note: {item.note}
+                                  Uwaga dla kuchni: {item.note}
                                 </div>
                               )}
                             </td>
@@ -1057,7 +1257,7 @@ export default function AdminBookingPage() {
                       <tfoot className="bg-zinc-800/40 border-t border-zinc-800">
                         <tr>
                           <td colSpan={3} className="py-2.5 px-3 text-right font-semibold text-zinc-300">
-                            Total Pre-ordered Menu:
+                            Razem za zamówione dania:
                           </td>
                           <td className="py-2.5 px-3 text-right font-mono font-bold text-amber-400 text-sm">
                             {formatVND(detailBooking.preorder_total || 0)}
@@ -1074,7 +1274,7 @@ export default function AdminBookingPage() {
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div>
                     <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
-                      Reservation Status
+                      Status rezerwacji
                     </label>
                     <select
                       value={quickStatus}
@@ -1091,13 +1291,13 @@ export default function AdminBookingPage() {
 
                   <div className="sm:col-span-2">
                     <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
-                      Internal Concierge & Kitchen Note
+                      Wewnętrzna notatka recepcji i kuchni
                     </label>
                     <input
                       type="text"
                       value={quickNote}
                       onChange={(e) => setQuickNote(e.target.value)}
-                      placeholder="e.g. Deposit received via VietQR, VIP butler assigned..."
+                      placeholder="np. Zaliczka wpłacona przez PayU, przypisano kelnera VIP..."
                       className="w-full px-3.5 py-2 bg-zinc-900 border border-zinc-700 rounded-xl text-sm text-zinc-100 focus:outline-none focus:border-amber-500"
                     />
                   </div>
@@ -1106,27 +1306,46 @@ export default function AdminBookingPage() {
             </div>
 
             {/* Sticky Footer */}
-            <div className="shrink-0 flex items-center justify-between gap-3 px-6 py-4 border-t border-zinc-800 bg-zinc-900">
+            <div className="shrink-0 flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3 px-4 sm:px-6 py-3 sm:py-4 border-t border-zinc-800 bg-zinc-900">
               <button
                 type="button"
                 onClick={() => setDetailBooking(null)}
                 className="px-4 py-2 rounded-xl border border-zinc-700 text-zinc-300 text-xs font-medium hover:bg-zinc-800 transition-colors"
               >
-                Close Window
+                Zamknij okno
               </button>
 
-              <div className="flex items-center gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    const target = detailBooking;
-                    setDetailBooking(null);
-                    handleOpenEditModal(target);
-                  }}
-                  className="px-4 py-2 rounded-xl border border-zinc-700 text-zinc-300 text-xs font-medium hover:bg-zinc-800 transition-colors"
-                >
-                  Full Edit Form
-                </button>
+              <div className="flex flex-wrap items-center gap-2">
+                {detailBooking.status !== 'CONFIRM' && (
+                  <button
+                    type="button"
+                    disabled={savingDetailNote}
+                    onClick={async () => {
+                      setQuickStatus('CONFIRM');
+                      await handleQuickStatusChange(detailBooking, 'CONFIRM');
+                      setDetailBooking((prev) => (prev ? { ...prev, status: 'CONFIRM' } : prev));
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-xs font-semibold transition-colors"
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    <span>Szybkie potwierdzenie</span>
+                  </button>
+                )}
+                {detailBooking.status !== 'CANCEL' && (
+                  <button
+                    type="button"
+                    disabled={savingDetailNote}
+                    onClick={async () => {
+                      setQuickStatus('CANCEL');
+                      await handleQuickStatusChange(detailBooking, 'CANCEL');
+                      setDetailBooking((prev) => (prev ? { ...prev, status: 'CANCEL' } : prev));
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 text-xs font-semibold transition-colors"
+                  >
+                    <XCircle className="w-3.5 h-3.5" />
+                    <span>Szybkie anulowanie</span>
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={handleSaveDetailStatusAndNote}
@@ -1134,7 +1353,7 @@ export default function AdminBookingPage() {
                   className="flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-zinc-950 text-xs font-semibold transition-all"
                 >
                   {savingDetailNote && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                  <span>Save Status & Note</span>
+                  <span>Zapisz status i notatkę</span>
                 </button>
               </div>
             </div>
@@ -1157,11 +1376,11 @@ export default function AdminBookingPage() {
               <div>
                 <h3 className="text-xl font-serif font-semibold text-zinc-100">
                   {editingBooking
-                    ? `Edit Reservation (${editingBooking.booking_code})`
-                    : 'Create New Reservation'}
+                    ? `Edytuj rezerwację (${editingBooking.booking_code})`
+                    : 'Utwórz nową rezerwację'}
                 </h3>
                 <p className="text-xs text-zinc-400 mt-1">
-                  Enter guest contact details, dining space allocation, and schedule preferences.
+                  Wprowadź dane kontaktowe gościa, przydział strefy oraz preferowany termin.
                 </p>
               </div>
               <button
@@ -1170,7 +1389,7 @@ export default function AdminBookingPage() {
                 className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-zinc-300 hover:text-white bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 rounded-xl transition-colors"
               >
                 <X className="w-4 h-4" />
-                <span>Close</span>
+                <span>Zamknij</span>
               </button>
             </div>
 
@@ -1191,7 +1410,7 @@ export default function AdminBookingPage() {
                   {/* Booking Type */}
                   <div>
                     <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
-                      Reservation Type <span className="text-amber-500">*</span>
+                      Typ rezerwacji <span className="text-amber-500">*</span>
                     </label>
                     <select
                       {...register('booking_type')}
@@ -1209,27 +1428,27 @@ export default function AdminBookingPage() {
                   {watchedBookingType === 'DELIVERY' ? (
                     <div className="sm:col-span-2">
                       <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
-                        Service Format
+                        Forma realizacji
                       </label>
                       <div className="w-full px-3.5 py-2.5 bg-cyan-950/20 border border-cyan-500/30 rounded-xl text-xs text-cyan-300 flex items-center gap-2 font-medium">
                         <Truck className="w-4 h-4 shrink-0" />
-                        <span>Home Delivery Dispatch (No Dining Space Needed)</span>
+                        <span>Dostawa do domu (sala nie jest wymagana)</span>
                       </div>
                     </div>
                   ) : (
                     <>
                       <div>
                         <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
-                          Dining Space / Suite <span className="text-amber-500">*</span>
+                          Strefa / Sala <span className="text-amber-500">*</span>
                         </label>
                         <select
                           {...register('space_type_id')}
                           className="w-full px-3.5 py-2.5 bg-zinc-800/60 border border-zinc-700/60 rounded-xl text-sm text-zinc-100 focus:outline-none focus:border-amber-500"
                         >
-                          <option value="">Select Space</option>
+                          <option value="">Wybierz strefę</option>
                           {spaceTypes.map((sp) => (
                             <option key={sp.id} value={sp.id}>
-                              {sp.name} (Max {sp.max_capacity} guests)
+                              {sp.name} (maks. {sp.max_capacity} gości)
                             </option>
                           ))}
                         </select>
@@ -1240,7 +1459,7 @@ export default function AdminBookingPage() {
 
                       <div>
                         <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
-                          Rooms / Tables Requested
+                          Liczba sal / stolików
                         </label>
                         <input
                           type="number"
@@ -1255,12 +1474,12 @@ export default function AdminBookingPage() {
                   {/* Guest Name */}
                   <div>
                     <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
-                      Guest Full Name <span className="text-amber-500">*</span>
+                      Imię i nazwisko gościa <span className="text-amber-500">*</span>
                     </label>
                     <input
                       type="text"
                       {...register('customer_name')}
-                      placeholder="e.g. Nguyen Van An"
+                      placeholder="np. Jan Kowalski"
                       className="w-full px-3.5 py-2.5 bg-zinc-800/60 border border-zinc-700/60 rounded-xl text-sm text-zinc-100 focus:outline-none focus:border-amber-500"
                     />
                     {errors.customer_name && (
@@ -1271,12 +1490,12 @@ export default function AdminBookingPage() {
                   {/* Guest Phone */}
                   <div>
                     <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
-                      Phone Number <span className="text-amber-500">*</span>
+                      Numer telefonu <span className="text-amber-500">*</span>
                     </label>
                     <input
                       type="text"
                       {...register('customer_phone')}
-                      placeholder="e.g. 0912345678"
+                      placeholder="np. +48 600 123 456"
                       className="w-full px-3.5 py-2.5 bg-zinc-800/60 border border-zinc-700/60 rounded-xl text-sm text-zinc-100 focus:outline-none focus:border-amber-500 font-mono"
                     />
                     {errors.customer_phone && (
@@ -1287,12 +1506,12 @@ export default function AdminBookingPage() {
                   {/* Guest Email */}
                   <div>
                     <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
-                      Email Address
+                      Adres e-mail
                     </label>
                     <input
                       type="email"
                       {...register('customer_email')}
-                      placeholder="guest@example.com"
+                      placeholder="gosc@example.pl"
                       className="w-full px-3.5 py-2.5 bg-zinc-800/60 border border-zinc-700/60 rounded-xl text-sm text-zinc-100 focus:outline-none focus:border-amber-500"
                     />
                     {errors.customer_email && (
@@ -1303,7 +1522,7 @@ export default function AdminBookingPage() {
                   {/* Booking Date */}
                   <div>
                     <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
-                      Reservation Date <span className="text-amber-500">*</span>
+                      Data rezerwacji <span className="text-amber-500">*</span>
                     </label>
                     <input
                       type="date"
@@ -1318,7 +1537,7 @@ export default function AdminBookingPage() {
                   {/* Booking Time */}
                   <div>
                     <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
-                      Arrival / Delivery Time <span className="text-amber-500">*</span>
+                      Godzina przybycia / dostawy <span className="text-amber-500">*</span>
                     </label>
                     <input
                       type="time"
@@ -1333,7 +1552,7 @@ export default function AdminBookingPage() {
                   {/* Duration */}
                   <div>
                     <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
-                      Duration (Minutes)
+                      Czas trwania (minuty)
                     </label>
                     <input
                       type="number"
@@ -1348,7 +1567,7 @@ export default function AdminBookingPage() {
                   {/* Adults */}
                   <div>
                     <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
-                      Adult Guests / Portions <span className="text-amber-500">*</span>
+                      Liczba dorosłych / porcji <span className="text-amber-500">*</span>
                     </label>
                     <input
                       type="number"
@@ -1364,7 +1583,7 @@ export default function AdminBookingPage() {
                   {/* Children */}
                   <div>
                     <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
-                      Children Count
+                      Liczba dzieci
                     </label>
                     <input
                       type="number"
@@ -1377,7 +1596,7 @@ export default function AdminBookingPage() {
                   {/* Status */}
                   <div>
                     <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
-                      Reservation Status
+                      Status rezerwacji
                     </label>
                     <select
                       {...register('status')}
@@ -1395,12 +1614,12 @@ export default function AdminBookingPage() {
                   {watchedBookingType === 'PARTY_EVENT' && (
                     <div className="sm:col-span-3">
                       <label className="block text-xs font-semibold uppercase tracking-wider text-purple-300 mb-1.5">
-                        Event Occasion Title
+                        Nazwa okazji / wydarzenia
                       </label>
                       <input
                         type="text"
                         {...register('event_type')}
-                        placeholder="e.g. Corporate Gala, Birthday Party"
+                        placeholder="np. Gala firmowa, Przyjęcie urodzinowe"
                         className="w-full px-3.5 py-2.5 bg-purple-950/20 border border-purple-500/30 rounded-xl text-sm text-zinc-100 focus:outline-none focus:border-purple-400"
                       />
                     </div>
@@ -1409,12 +1628,12 @@ export default function AdminBookingPage() {
                   {/* Admin Note */}
                   <div className="sm:col-span-3">
                     <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
-                      Internal Concierge Note
+                      Wewnętrzna notatka recepcji
                     </label>
                     <input
                       type="text"
                       {...register('admin_note')}
-                      placeholder="e.g. Confirmed via phone call, deposit received..."
+                      placeholder="np. Potwierdzono telefonicznie, zaliczka otrzymana..."
                       className="w-full px-3.5 py-2.5 bg-zinc-800/60 border border-zinc-700/60 rounded-xl text-sm text-zinc-100 focus:outline-none focus:border-amber-500"
                     />
                   </div>
@@ -1423,16 +1642,16 @@ export default function AdminBookingPage() {
                   <div className="sm:col-span-3">
                     <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
                       {watchedBookingType === 'DELIVERY'
-                        ? 'Delivery Address & Packaging Instructions'
-                        : 'Guest Special Requests & Dietary Notes'}
+                        ? 'Adres dostawy i instrukcje pakowania'
+                        : 'Prośby specjalne gościa i uwagi dietetyczne'}
                     </label>
                     <textarea
                       rows={2}
                       {...register('special_requests')}
                       placeholder={
                         watchedBookingType === 'DELIVERY'
-                          ? 'Full delivery address, recipient note, dry ice packaging...'
-                          : 'Window seat preference, baby high-chair, food allergies, floral setup...'
+                          ? 'Pełny adres dostawy, uwagi dla kuriera, pakowanie termiczne...'
+                          : 'Stolik przy oknie, krzesełko dla dziecka, alergie pokarmowe, dekoracja kwiatowa...'
                       }
                       className="w-full px-3.5 py-2.5 bg-zinc-800/60 border border-zinc-700/60 rounded-xl text-sm text-zinc-100 focus:outline-none focus:border-amber-500"
                     />
@@ -1447,7 +1666,7 @@ export default function AdminBookingPage() {
                   onClick={() => setFormModalOpen(false)}
                   className="px-4 py-2.5 rounded-xl border border-zinc-700 text-zinc-300 text-sm font-medium hover:bg-zinc-800 transition-colors"
                 >
-                  Cancel
+                  Anuluj
                 </button>
                 <button
                   type="submit"
@@ -1455,7 +1674,7 @@ export default function AdminBookingPage() {
                   className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-zinc-950 text-sm font-semibold transition-all shadow-lg shadow-amber-500/20 disabled:opacity-50"
                 >
                   {isSubmitting && <Loader2 className="w-4 h-4 animate-spin" />}
-                  <span>{editingBooking ? 'Save Changes' : 'Create Reservation'}</span>
+                  <span>{editingBooking ? 'Zapisz zmiany' : 'Utwórz rezerwację'}</span>
                 </button>
               </div>
             </form>
@@ -1472,21 +1691,21 @@ export default function AdminBookingPage() {
             </div>
 
             <h3 className="text-xl font-serif font-semibold text-zinc-100">
-              Delete Reservation?
+              Usunąć rezerwację?
             </h3>
             <p className="text-sm text-zinc-400 mt-2">
-              Are you sure you want to delete reservation{' '}
+              Czy na pewno chcesz usunąć rezerwację{' '}
               <span className="text-amber-400 font-mono font-semibold">
                 {deleteConfirmBooking.booking_code}
               </span>{' '}
-              for guest{' '}
+              dla gościa{' '}
               <span className="text-zinc-200 font-semibold">
                 {deleteConfirmBooking.customer_name}
               </span>
               ?
             </p>
             <p className="text-xs text-zinc-500 mt-2">
-              This action uses soft-deletion (`is_deleted = 1`) to preserve historical audit logs.
+              Ta operacja archiwizuje rezerwację (miękkie usunięcie), aby zachować historię w dzienniku zdarzeń.
             </p>
 
             <div className="flex items-center justify-end gap-3 mt-6">
@@ -1495,7 +1714,7 @@ export default function AdminBookingPage() {
                 onClick={() => setDeleteConfirmBooking(null)}
                 className="px-4 py-2.5 rounded-xl border border-zinc-700 text-zinc-300 text-sm font-medium hover:bg-zinc-800 transition-colors"
               >
-                Cancel
+                Anuluj
               </button>
               <button
                 type="button"
@@ -1504,7 +1723,7 @@ export default function AdminBookingPage() {
                 className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold transition-all shadow-lg shadow-rose-600/20 disabled:opacity-50"
               >
                 {deleting && <Loader2 className="w-4 h-4 animate-spin" />}
-                <span>Confirm Delete</span>
+                <span>Potwierdź usunięcie</span>
               </button>
             </div>
           </div>

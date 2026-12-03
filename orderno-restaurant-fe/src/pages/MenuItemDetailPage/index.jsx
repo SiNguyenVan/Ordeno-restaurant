@@ -33,7 +33,7 @@ import { itemMenuAPI } from '../../services';
 
 function getOptimizedImageUrl(url, width = 800) {
   if (!url) {
-    return 'https://images.unsplash.com/photo-1579871494447-9811cf80d66c?auto=format&fit=crop&w=800&q=80';
+    return '';
   }
   if (url.includes('images.unsplash.com')) {
     const base = url.split('?')[0];
@@ -56,29 +56,29 @@ const parseAttributes = (raw) => {
 function formatAttributeKey(key) {
   if (!key) return '';
   const keyMap = {
-    unit: 'Portion / Unit',
-    serving: 'Recommended Serving',
-    serving_size: 'Serving Size',
-    origin: 'Ingredient Origin',
-    beef_grade: 'Meat Grade',
-    grade: 'Quality Grade',
-    weight: 'Net Weight',
-    pieces: 'Pieces per Set',
-    volume: 'Bottle Volume',
-    alcohol: 'ABV / Alcohol',
-    spiciness: 'Spiciness Level',
-    spicy_level: 'Spiciness Level',
-    cooking_time: 'Cooking Time',
-    preparation_time: 'Preparation Time',
-    prep_time: 'Preparation Time',
-    time: 'Preparation Time',
-    calories: 'Energy / Calories',
-    calo: 'Calories',
-    allergens: 'Allergen Notice',
-    temperature: 'Serving Temperature',
-    raw: 'Culinary Style',
-    dietary: 'Dietary Info',
-    taste: 'Flavor Profile',
+    unit: 'Porcja / Jednostka',
+    serving: 'Zalecana porcja',
+    serving_size: 'Wielkość porcji',
+    origin: 'Pochodzenie składników',
+    beef_grade: 'Klasa mięsa',
+    grade: 'Klasa jakości',
+    weight: 'Masa netto',
+    pieces: 'Liczba sztuk w zestawie',
+    volume: 'Pojemność butelki',
+    alcohol: 'Zawartość alkoholu',
+    spiciness: 'Poziom ostrości',
+    spicy_level: 'Poziom ostrości',
+    cooking_time: 'Czas przygotowania',
+    preparation_time: 'Czas przygotowania',
+    prep_time: 'Czas przygotowania',
+    time: 'Czas przygotowania',
+    calories: 'Wartość energetyczna / Kalorie',
+    calo: 'Kalorie',
+    allergens: 'Informacja o alergenach',
+    temperature: 'Temperatura podania',
+    raw: 'Styl kulinarny',
+    dietary: 'Informacje dietetyczne',
+    taste: 'Profil smakowy',
   };
 
   const lower = String(key).toLowerCase();
@@ -152,7 +152,7 @@ export default function MenuItemDetailPage() {
       } catch (err) {
         console.error('Error loading dish detail:', err);
         if (isMounted) {
-          setError(err.message || 'Unable to load dish details.');
+          setError(err.message || 'Nie udało się załadować szczegółów dania.');
         }
       } finally {
         if (isMounted) {
@@ -198,7 +198,7 @@ export default function MenuItemDetailPage() {
     const unit =
       itemAttrs.unit ||
       itemAttrs.serving_size ||
-      (itemAttrs.serving ? `Serving: ${itemAttrs.serving}` : 'Standard portion');
+      (itemAttrs.serving ? `Porcja: ${itemAttrs.serving}` : 'Standardowa porcja');
 
     return {
       id: targetDish.id,
@@ -258,14 +258,14 @@ export default function MenuItemDetailPage() {
       if (val === undefined || val === null || val === '') return;
       let displayValue = String(val);
       if (typeof val === 'boolean') {
-        displayValue = val ? 'Yes' : 'No';
+        displayValue = val ? 'Tak' : 'Nie';
       } else if (key === 'raw') {
-        displayValue = val ? 'Sashimi Grade (Chilled Raw)' : 'Cooked / Warm';
+        displayValue = val ? 'Klasa Sashimi (na zimno, surowe)' : 'Gotowane / Na ciepło';
       } else if ((key === 'spicy_level' || key === 'spiciness') && !isNaN(Number(val))) {
         const level = Number(val);
-        displayValue = level === 0 ? 'Mild / Non-spicy' : `Level ${level} Spicy`;
+        displayValue = level === 0 ? 'Łagodne / Nieostre' : `Poziom ostrości ${level}`;
       } else if (key === 'pieces' && !String(val).toLowerCase().includes('piece')) {
-        displayValue = `${val} pieces`;
+        displayValue = `${val} szt.`;
       }
 
       list.push({
@@ -278,9 +278,9 @@ export default function MenuItemDetailPage() {
 
     if (list.length === 0) {
       list.push(
-        { rawKey: 'portion', label: 'Portion / Unit', value: 'Standard Portion', icon: Layers },
-        { rawKey: 'prep', label: 'Preparation', value: 'Prepared fresh upon order', icon: ChefHat },
-        { rawKey: 'standards', label: 'Quality Standards', value: '5-Star Michelin Standard', icon: Sparkles }
+        { rawKey: 'portion', label: 'Porcja / Jednostka', value: 'Standardowa porcja', icon: Layers },
+        { rawKey: 'prep', label: 'Przygotowanie', value: 'Przygotowywane na świeżo po złożeniu zamówienia', icon: ChefHat },
+        { rawKey: 'standards', label: 'Standard jakości', value: 'Standard 5-gwiazdkowy Michelin', icon: Sparkles }
       );
     }
 
@@ -290,14 +290,14 @@ export default function MenuItemDetailPage() {
   const modeOptions = [
     {
       id: 'pre-order',
-      label: 'Pre-order for Table',
-      desc: 'Ready upon your arrival',
+      label: 'Zamówienie do stolika',
+      desc: 'Gotowe w chwili Twojego przybycia',
       icon: CalendarCheck,
     },
     {
       id: 'delivery',
-      label: 'Haute Delivery (Ship)',
-      desc: 'Thermal & gel-ice packed',
+      label: 'Dostawa premium',
+      desc: 'Opakowanie termiczne i wkłady chłodzące',
       icon: Truck,
     },
   ];
@@ -325,17 +325,17 @@ export default function MenuItemDetailPage() {
         <div className="rounded-3xl border border-rose-500/30 bg-[#14110e] p-10 shadow-2xl">
           <AlertCircle className="mx-auto h-12 w-12 text-rose-400" />
           <h1 className="mt-4 font-serif-luxury text-3xl font-bold text-white">
-            Dish Not Found
+            Nie znaleziono dania
           </h1>
           <p className="mt-2 text-sm text-stone-400">
-            {error || 'The culinary dish you are looking for is unavailable or has been removed.'}
+            {error || 'Szukane danie jest obecnie niedostępne lub zostało usunięte z menu.'}
           </p>
           <button
             onClick={() => navigate('/menu')}
             className="mt-6 inline-flex items-center gap-2 rounded-full bg-[#d4af37] px-6 py-3 text-xs font-bold text-[#0c0a09] transition hover:bg-[#e5c349]"
           >
             <ArrowLeft className="h-4 w-4" />
-            <span>Back to Full Menu</span>
+            <span>Powrót do pełnego menu</span>
           </button>
         </div>
       </div>
@@ -345,12 +345,12 @@ export default function MenuItemDetailPage() {
   const isAvailable = dish.is_available !== 0;
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 pb-28 sm:px-6">
+    <div className="mx-auto max-w-7xl px-4 py-8 pb-44 sm:px-6 sm:pb-28">
       {/* Breadcrumb & Back Navigation */}
       <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-2 text-xs text-stone-400">
           <Link to="/menu" className="font-medium text-stone-300 hover:text-[#d4af37]">
-            Menu & Order
+            Menu i zamówienia
           </Link>
           <ChevronRight className="h-3.5 w-3.5 text-stone-600" />
           {dish.category_name && (
@@ -372,7 +372,7 @@ export default function MenuItemDetailPage() {
           className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-[#14110e] px-4 py-2 text-xs font-semibold text-stone-200 transition hover:border-[#d4af37] hover:text-[#d4af37]"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
-          <span>Back to Menu</span>
+          <span>Powrót do menu</span>
         </button>
       </div>
 
@@ -390,39 +390,41 @@ export default function MenuItemDetailPage() {
             <div className="absolute inset-0 bg-gradient-to-t from-[#14110e] via-transparent to-black/30" />
 
             {/* Top Badges */}
-            <div className="absolute top-4 left-4 flex flex-wrap gap-2">
-              {dish.is_best_seller === 1 && (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#d4af37] px-3.5 py-1 text-xs font-bold text-[#0c0a09] shadow-lg">
-                  <Flame className="h-3.5 w-3.5" />
-                  <span>Chef Best Seller</span>
-                </span>
-              )}
-              {(dish.is_on_promo === 1 || hasDiscount) && (
-                <span className="rounded-full bg-[#e11d48] px-3.5 py-1 text-xs font-bold text-white shadow-lg">
-                  {dish.discount_percent ? `-${dish.discount_percent}% OFF` : 'Special Offer'}
-                </span>
-              )}
-              {dish.is_new === 1 && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500 px-3.5 py-1 text-xs font-bold text-[#0c0a09] shadow-lg">
-                  <Sparkles className="h-3.5 w-3.5" />
-                  <span>New Creation</span>
-                </span>
-              )}
-            </div>
+            <div className="absolute top-3 left-3 right-3 flex flex-wrap items-start justify-between gap-2">
+              <div className="flex flex-wrap gap-2">
+                {dish.is_best_seller === 1 && (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#d4af37] px-3.5 py-1 text-xs font-bold text-[#0c0a09] shadow-lg">
+                    <Flame className="h-3.5 w-3.5" />
+                    <span>Bestseller Szefa</span>
+                  </span>
+                )}
+                {(dish.is_on_promo === 1 || hasDiscount) && (
+                  <span className="rounded-full bg-[#e11d48] px-3.5 py-1 text-xs font-bold text-white shadow-lg">
+                    {dish.discount_percent ? `-${dish.discount_percent}%` : 'Promocja'}
+                  </span>
+                )}
+                {dish.is_new === 1 && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500 px-3.5 py-1 text-xs font-bold text-[#0c0a09] shadow-lg">
+                    <Sparkles className="h-3.5 w-3.5" />
+                    <span>Nowość</span>
+                  </span>
+                )}
+              </div>
 
-            {/* Availability Badge */}
-            <div className="absolute top-4 right-4">
-              {isAvailable ? (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/40 bg-black/80 px-3 py-1 text-xs font-semibold text-emerald-400">
-                  <span className="h-2 w-2 rounded-full bg-emerald-400" />
-                  Available Today
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-500/40 bg-black/80 px-3 py-1 text-xs font-semibold text-rose-400">
-                  <span className="h-2 w-2 rounded-full bg-rose-400" />
-                  Temporarily Sold Out
-                </span>
-              )}
+              {/* Availability Badge */}
+              <div>
+                {isAvailable ? (
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/40 bg-black/80 px-3 py-1 text-xs font-semibold text-emerald-400">
+                    <span className="h-2 w-2 rounded-full bg-emerald-400" />
+                    Dostępne dziś
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-500/40 bg-black/80 px-3 py-1 text-xs font-semibold text-rose-400">
+                    <span className="h-2 w-2 rounded-full bg-rose-400" />
+                    Chwilowo wyprzedane
+                  </span>
+                )}
+              </div>
             </div>
           </div>
 
@@ -430,10 +432,10 @@ export default function MenuItemDetailPage() {
           <div className="rounded-3xl border border-white/10 bg-[#14110e] p-6 shadow-xl">
             <div className="flex items-center justify-between border-b border-white/10 pb-3">
               <h3 className="text-xs font-bold tracking-wider text-[#d4af37] uppercase">
-                Culinary Specifications & Product Attributes
+                Specyfikacja kulinarna i cechy produktu
               </h3>
               <span className="rounded-full bg-[#d4af37]/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#f5d77f]">
-                {specsList.length} Attributes
+                Atrybuty: {specsList.length}
               </span>
             </div>
             <div className="mt-4 grid grid-cols-1 gap-3.5 sm:grid-cols-2">
@@ -462,19 +464,19 @@ export default function MenuItemDetailPage() {
             <div className="rounded-2xl border border-white/10 bg-[#14110e] p-4">
               <div className="flex items-center gap-2 text-xs font-bold text-[#d4af37]">
                 <ChefHat className="h-4 w-4" />
-                <span>Master Chef Craftsmanship</span>
+                <span>Kunszt Mistrzów Kuchni</span>
               </div>
               <p className="mt-1.5 text-xs leading-relaxed text-stone-400">
-                Prepared to order using air-flown seafood and certified premium ingredients.
+                Przygotowywane na zamówienie ze świeżych owoców morza i certyfikowanych składników premium.
               </p>
             </div>
             <div className="rounded-2xl border border-white/10 bg-[#14110e] p-4">
               <div className="flex items-center gap-2 text-xs font-bold text-[#d4af37]">
                 <ShieldCheck className="h-4 w-4" />
-                <span>5-Star Hygiene & Packaging</span>
+                <span>5-gwiazdkowa higiena i pakowanie</span>
               </div>
               <p className="mt-1.5 text-xs leading-relaxed text-stone-400">
-                Delivered in thermal-insulated boxes with Japanese gel ice packs for sashimi.
+                Dostarczane w opakowaniach termicznych z japońskimi żelowymi wkładami chłodzącymi do sashimi.
               </p>
             </div>
           </div>
@@ -499,7 +501,7 @@ export default function MenuItemDetailPage() {
                 )}
               </div>
               <span className="font-mono text-[11px] text-stone-500">
-                Item #{dish.id} • /{dish.slug}
+                Pozycja #{dish.id} • /{dish.slug}
               </span>
             </div>
 
@@ -542,7 +544,7 @@ export default function MenuItemDetailPage() {
             <div className="mt-6 flex flex-wrap items-baseline justify-between gap-4 rounded-2xl border border-white/10 bg-black/30 p-4">
               <div>
                 <span className="text-xs text-stone-400">
-                  Price per {attrs.unit || attrs.serving_size || attrs.serving || 'portion'}:
+                  Cena za {attrs.unit || attrs.serving_size || attrs.serving || 'porcję'}:
                 </span>
                 <div className="mt-1 flex items-baseline gap-3">
                   <span className="font-serif-luxury text-3xl font-bold text-[#d4af37]">
@@ -558,7 +560,7 @@ export default function MenuItemDetailPage() {
 
               {hasDiscount && (
                 <div className="rounded-xl bg-rose-500/15 px-3 py-1.5 text-xs font-bold text-rose-300 ring-1 ring-rose-500/30">
-                  Save {formatVND(savedAmount)}
+                  Oszczędzasz {formatVND(savedAmount)}
                 </div>
               )}
             </div>
@@ -566,7 +568,7 @@ export default function MenuItemDetailPage() {
             {/* Order Mode Selector */}
             <div className="mt-6">
               <label className="block text-xs font-semibold tracking-wider text-stone-400 uppercase">
-                1. Dining & Service Mode
+                1. Tryb realizacji zamówienia
               </label>
               <div className="mt-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                 {modeOptions.map((m) => {
@@ -604,13 +606,13 @@ export default function MenuItemDetailPage() {
             {/* Special Chef Notes */}
             <div className="mt-6">
               <label className="block text-xs font-semibold tracking-wider text-stone-400 uppercase">
-                2. Special Chef Notes (Optional)
+                2. Uwagi dla Szefa Kuchni (opcjonalnie)
               </label>
               <input
                 type="text"
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
-                placeholder="e.g. Less spicy, extra fresh wasabi, serve as first course..."
+                placeholder="np. Mniej ostre, dodatkowe świeże wasabi, podać jako pierwsze danie..."
                 className="mt-2 w-full rounded-xl border border-white/10 bg-black/30 px-4 py-3 text-sm text-white placeholder-stone-500 focus:border-[#d4af37] focus:outline-none"
               />
             </div>
@@ -619,7 +621,7 @@ export default function MenuItemDetailPage() {
             <div className="mt-7 space-y-4 border-t border-white/10 pt-6">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <span className="text-xs font-semibold text-stone-300">Quantity:</span>
+                  <span className="text-xs font-semibold text-stone-300">Ilość:</span>
                   <div className="flex items-center rounded-full border border-white/15 bg-black/40 p-1">
                     <button
                       type="button"
@@ -642,7 +644,7 @@ export default function MenuItemDetailPage() {
                 </div>
 
                 <div className="text-right">
-                  <div className="text-[11px] text-stone-400">Subtotal</div>
+                  <div className="text-[11px] text-stone-400">Suma częściowa</div>
                   <div className="font-serif-luxury text-2xl font-bold text-[#d4af37]">
                     {formatVND(activePrice * quantity)}
                   </div>
@@ -663,12 +665,12 @@ export default function MenuItemDetailPage() {
                   {justAdded ? (
                     <>
                       <Check className="h-4 w-4" />
-                      <span>Added to Order!</span>
+                      <span>Dodano do zamówienia!</span>
                     </>
                   ) : (
                     <>
                       <ShoppingBag className="h-4 w-4" />
-                      <span>Add to Order</span>
+                      <span>Dodaj do zamówienia</span>
                     </>
                   )}
                 </button>
@@ -679,7 +681,7 @@ export default function MenuItemDetailPage() {
                   onClick={handleOrderNow}
                   className="flex items-center justify-center gap-2 rounded-full border border-[#d4af37]/50 bg-[#d4af37]/15 px-6 py-4 text-sm font-bold text-[#d4af37] transition hover:bg-[#d4af37] hover:text-[#0c0a09] disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  <span>Order & View Cart</span>
+                  <span>Zamów i przejdź do koszyka</span>
                   <ArrowRight className="h-4 w-4" />
                 </button>
               </div>
@@ -694,17 +696,17 @@ export default function MenuItemDetailPage() {
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div>
               <span className="text-xs font-semibold tracking-widest text-[#d4af37] uppercase">
-                Curated Recommendations
+                Polecane propozycje
               </span>
               <h2 className="mt-1 font-serif-luxury text-2xl font-bold text-white sm:text-3xl">
-                More from {dish.category_name || 'Our Culinary Menu'}
+                Więcej z kategorii {dish.category_name || 'Nasze Menu'}
               </h2>
             </div>
             <Link
               to="/menu"
               className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#d4af37] hover:underline"
             >
-              <span>View Full Menu</span>
+              <span>Zobacz pełne menu</span>
               <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
@@ -735,7 +737,7 @@ export default function MenuItemDetailPage() {
                       <div className="absolute inset-0 bg-gradient-to-t from-[#14110e] via-transparent to-black/20" />
                       {rel.is_best_seller === 1 && (
                         <span className="absolute top-3 left-3 rounded-full bg-[#d4af37] px-2.5 py-0.5 text-[10px] font-bold text-[#0c0a09]">
-                          Best Seller
+                          Bestseller
                         </span>
                       )}
                     </div>
@@ -776,12 +778,12 @@ export default function MenuItemDetailPage() {
                       {isRelAdded ? (
                         <>
                           <Check className="h-3.5 w-3.5" />
-                          <span>Added</span>
+                          <span>Dodano</span>
                         </>
                       ) : (
                         <>
                           <Plus className="h-3.5 w-3.5" />
-                          <span>Add</span>
+                          <span>Dodaj</span>
                         </>
                       )}
                     </button>
@@ -803,29 +805,29 @@ export default function MenuItemDetailPage() {
               </div>
               <div>
                 <div className="text-xs text-stone-400">
-                  Selected Menu ({orderMode === 'delivery' ? 'Delivery' : 'Pre-order Table'})
+                  Wybrane menu ({orderMode === 'delivery' ? 'Dostawa' : 'Zamówienie do stolika'})
                 </div>
                 <div className="text-base font-bold text-white">
-                  Estimated Total:{' '}
+                  Szacowana suma:{' '}
                   <span className="text-[#d4af37]">{formatVND(cartTotal)}</span>
                 </div>
               </div>
             </div>
 
-            <div className="flex w-full items-center gap-3 sm:w-auto">
+            <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center sm:gap-3">
               <Link
                 to="/booking"
                 className="flex flex-1 items-center justify-center gap-1.5 rounded-full border border-[#d4af37]/40 bg-white/5 px-4 py-2.5 text-xs font-semibold text-white hover:bg-white/10 sm:flex-initial"
               >
                 <CalendarCheck className="h-4 w-4 text-[#d4af37]" />
-                <span>Attach to Table</span>
+                <span>Dołącz do stolika</span>
               </Link>
               <Link
                 to="/cart"
                 className="flex flex-1 items-center justify-center gap-1.5 rounded-full bg-[#d4af37] px-5 py-2.5 text-xs font-bold text-[#0c0a09] shadow-lg hover:bg-[#e5c349] sm:flex-initial"
               >
                 <ShoppingBag className="h-4 w-4" />
-                <span>View Order</span>
+                <span>Zobacz zamówienie</span>
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>

@@ -169,7 +169,7 @@ export default function AdminMenuPage() {
       setPagination(menuRes?.pagination || { page: 1, limit: 10, total: items.length, totalPages: 1 });
       setStats(statsRes?.data || statsRes || null);
     } catch (err) {
-      setErrorMsg(err.message || 'Failed to load menu items');
+      setErrorMsg(err.message || 'Nie udało się wczytać pozycji menu');
     } finally {
       setLoading(false);
     }
@@ -187,15 +187,15 @@ export default function AdminMenuPage() {
   const handleOpenAddModal = () => {
     setEditingDish(null);
     setAttributeList([
-      { id: 1, key: 'spiciness', value: 'Mild' },
-      { id: 2, key: 'serving_size', value: '1-2 persons' },
+      { id: 1, key: 'spiciness', value: 'Łagodna' },
+      { id: 2, key: 'serving_size', value: '1–2 osoby' },
     ]);
     reset({
       name: '',
       category_id: categories[0]?.id ? String(categories[0].id) : '',
       description: '',
       image_url: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=600&q=80',
-      original_price: '250000',
+      original_price: '65',
       discount_price: '',
       is_best_seller: false,
       is_on_promo: false,
@@ -284,17 +284,17 @@ export default function AdminMenuPage() {
 
       if (!editingDish) {
         await menuItemAPI.create(payload);
-        showToast(`Dish "${payload.name}" added to menu successfully!`);
+        showToast(`Danie „${payload.name}” zostało pomyślnie dodane do menu!`);
       } else {
         await menuItemAPI.update(editingDish.id, payload);
-        showToast(`Dish "${payload.name}" updated successfully!`);
+        showToast(`Danie „${payload.name}” zostało pomyślnie zaktualizowane!`);
       }
 
       handleCloseDishModal();
       fetchMenuData();
       fetchCategories();
     } catch (err) {
-      setDishModalError(err.message || 'Failed to save menu dish');
+      setDishModalError(err.message || 'Nie udało się zapisać dania');
     }
   };
 
@@ -306,13 +306,13 @@ export default function AdminMenuPage() {
       await menuItemAPI.updateAvailability(dish.id, nextVal);
       showToast(
         nextVal === 1
-          ? `Dish "${dish.name}" is now: Available`
-          : `Dish "${dish.name}" is now: Out of Stock`,
+          ? `Danie „${dish.name}” ma teraz status: Dostępne`
+          : `Danie „${dish.name}” ma teraz status: Brak w magazynie`,
         nextVal === 1 ? 'success' : 'info'
       );
       fetchMenuData();
     } catch (err) {
-      showToast(err.message || 'Failed to update availability status', 'error');
+      showToast(err.message || 'Nie udało się zaktualizować statusu dostępności', 'error');
     } finally {
       setTogglingId(null);
     }
@@ -324,12 +324,12 @@ export default function AdminMenuPage() {
     setDeleting(true);
     try {
       await menuItemAPI.delete(deleteConfirmDish.id);
-      showToast(`Dish "${deleteConfirmDish.name}" removed from menu`);
+      showToast(`Danie „${deleteConfirmDish.name}” zostało usunięte z menu`);
       setDeleteConfirmDish(null);
       fetchMenuData();
       fetchCategories();
     } catch (err) {
-      showToast(err.message || 'Failed to delete dish', 'error');
+      showToast(err.message || 'Nie udało się usunąć dania', 'error');
     } finally {
       setDeleting(false);
     }
@@ -346,13 +346,13 @@ export default function AdminMenuPage() {
         name: newCatName.trim(),
         description: newCatDesc.trim() || null,
       });
-      showToast(`Category "${newCatName.trim()}" created successfully!`);
+      showToast(`Kategoria „${newCatName.trim()}” została pomyślnie utworzona!`);
       setNewCatName('');
       setNewCatDesc('');
       fetchCategories();
       fetchMenuData();
     } catch (err) {
-      setCatError(err.message || 'Failed to create category');
+      setCatError(err.message || 'Nie udało się utworzyć kategorii');
     } finally {
       setCatSubmitting(false);
     }
@@ -363,7 +363,7 @@ export default function AdminMenuPage() {
       {/* Toast Notification */}
       {toast && (
         <div
-          className={`fixed top-5 right-5 z-50 flex items-center gap-2.5 rounded-2xl border px-4 py-3 text-xs font-semibold shadow-2xl backdrop-blur-md ${
+          className={`fixed top-5 left-4 right-4 sm:left-auto sm:right-6 sm:max-w-md z-50 flex items-center gap-2.5 rounded-2xl border px-4 py-3 text-xs font-semibold shadow-2xl backdrop-blur-md ${
             toast.type === 'error'
               ? 'border-rose-500/40 bg-rose-950/90 text-rose-200'
               : toast.type === 'info'
@@ -385,26 +385,26 @@ export default function AdminMenuPage() {
         <div>
           <div className="flex items-center gap-2">
             <span className="rounded-full bg-[#d4af37]/15 px-3 py-1 font-mono text-[11px] font-bold tracking-widest text-[#d4af37] uppercase">
-              Culinary Management
+              Zarządzanie kuchnią
             </span>
             <span className="text-xs text-stone-500">•</span>
             <span className="text-xs text-stone-400">Ordeno Dining</span>
           </div>
           <h1 className="mt-1 font-serif-luxury text-2xl font-bold tracking-tight text-white sm:text-3xl">
-            Menu & Culinary Management
+            Menu i zarządzanie kartą dań
           </h1>
           <p className="mt-1 text-xs text-stone-400">
-            Configure menu pricing, seasonal promotions, and kitchen service availability.
+            Konfiguruj ceny dań, promocje sezonowe oraz dostępność pozycji w kuchni.
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
           <button
             onClick={() => setCategoryModalOpen(true)}
             className="flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-2.5 text-xs font-semibold text-stone-300 transition hover:border-[#d4af37]/40 hover:bg-white/10 hover:text-white"
           >
             <FolderPlus className="h-4 w-4 text-[#d4af37]" />
-            <span>Manage Categories</span>
+            <span>Zarządzaj kategoriami</span>
           </button>
 
           <button
@@ -412,7 +412,7 @@ export default function AdminMenuPage() {
             className="flex items-center gap-2 rounded-full bg-gradient-to-r from-[#d4af37] to-[#b8860b] px-5 py-2.5 text-xs font-bold text-[#0c0a09] shadow-lg shadow-[#d4af37]/20 transition hover:brightness-110 active:scale-95"
           >
             <Plus className="h-4 w-4" />
-            <span>Add New Dish</span>
+            <span>Dodaj nowe danie</span>
           </button>
         </div>
       </div>
@@ -422,7 +422,7 @@ export default function AdminMenuPage() {
         {/* Card 1: Total Menu */}
         <div className="rounded-2xl border border-white/10 bg-gradient-to-br from-[#1c1813] to-[#120f0c] p-4 shadow-lg">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-stone-400">Total Menu</span>
+            <span className="text-xs font-medium text-stone-400">Całe menu</span>
             <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-purple-500/15 text-purple-400">
               <UtensilsCrossed className="h-4 w-4" />
             </div>
@@ -431,14 +431,14 @@ export default function AdminMenuPage() {
             <span className="font-serif-luxury text-2xl font-bold text-white">
               {stats?.total_dishes ?? '—'}
             </span>
-            <span className="text-[11px] text-stone-400">items</span>
+            <span className="text-[11px] text-stone-400">pozycji</span>
           </div>
         </div>
 
         {/* Card 2: Available */}
         <div className="rounded-2xl border border-white/10 bg-gradient-to-br from-[#1c1813] to-[#120f0c] p-4 shadow-lg">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-stone-400">Available</span>
+            <span className="text-xs font-medium text-stone-400">Dostępne</span>
             <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-400">
               <CheckCircle2 className="h-4 w-4" />
             </div>
@@ -447,14 +447,14 @@ export default function AdminMenuPage() {
             <span className="font-serif-luxury text-2xl font-bold text-emerald-400">
               {stats?.available_dishes ?? '—'}
             </span>
-            <span className="text-[11px] text-emerald-400/70">active</span>
+            <span className="text-[11px] text-emerald-400/70">aktywnych</span>
           </div>
         </div>
 
         {/* Card 3: Out of stock */}
         <div className="rounded-2xl border border-white/10 bg-gradient-to-br from-[#1c1813] to-[#120f0c] p-4 shadow-lg">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-stone-400">Out of Stock</span>
+            <span className="text-xs font-medium text-stone-400">Brak w magazynie</span>
             <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-rose-500/15 text-rose-400">
               <XCircle className="h-4 w-4" />
             </div>
@@ -463,14 +463,14 @@ export default function AdminMenuPage() {
             <span className="font-serif-luxury text-2xl font-bold text-rose-400">
               {stats?.out_of_stock_dishes ?? '—'}
             </span>
-            <span className="text-[11px] text-rose-400/70">kitchen replenish</span>
+            <span className="text-[11px] text-rose-400/70">do uzupełnienia</span>
           </div>
         </div>
 
         {/* Card 4: Promotional */}
         <div className="rounded-2xl border border-white/10 bg-gradient-to-br from-[#1c1813] to-[#120f0c] p-4 shadow-lg">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-stone-400">On Promotion</span>
+            <span className="text-xs font-medium text-stone-400">W promocji</span>
             <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-rose-500/15 text-rose-300">
               <Percent className="h-4 w-4" />
             </div>
@@ -479,14 +479,14 @@ export default function AdminMenuPage() {
             <span className="font-serif-luxury text-2xl font-bold text-rose-300">
               {stats?.promo_dishes ?? '—'}
             </span>
-            <span className="text-[11px] text-stone-400">discounted</span>
+            <span className="text-[11px] text-stone-400">przecenionych</span>
           </div>
         </div>
 
         {/* Card 5: Best Seller */}
         <div className="col-span-2 rounded-2xl border border-[#d4af37]/30 bg-gradient-to-br from-[#241c13] to-[#14100c] p-4 shadow-lg sm:col-span-2 lg:col-span-1">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-[#f5d77f]">Best Sellers</span>
+            <span className="text-xs font-medium text-[#f5d77f]">Bestsellery</span>
             <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#d4af37]/20 text-[#d4af37]">
               <Sparkles className="h-4 w-4" />
             </div>
@@ -495,7 +495,7 @@ export default function AdminMenuPage() {
             <span className="font-serif-luxury text-2xl font-bold text-[#f5d77f]">
               {stats?.best_sellers ?? '—'}
             </span>
-            <span className="text-[11px] text-[#d4af37]">top ranked</span>
+            <span className="text-[11px] text-[#d4af37]">najwyżej oceniane</span>
           </div>
         </div>
       </div>
@@ -513,7 +513,7 @@ export default function AdminMenuPage() {
                 setSearch(e.target.value);
                 setPage(1);
               }}
-              placeholder="Search dish by name or slug..."
+              placeholder="Szukaj dania po nazwie lub slugu..."
               className="w-full rounded-xl border border-white/10 bg-black/40 py-2.5 pr-4 pl-10 text-xs text-white placeholder-stone-500 transition focus:border-[#d4af37] focus:outline-none"
             />
           </div>
@@ -530,7 +530,7 @@ export default function AdminMenuPage() {
               className="rounded-xl border border-white/10 bg-black/40 px-3 py-2.5 text-xs text-stone-300 transition focus:border-[#d4af37] focus:outline-none"
             >
               <option value="ALL" className="bg-[#14110e]">
-                All Categories ({categories.reduce((acc, c) => acc + (c.total_items || 0), 0)})
+                Wszystkie kategorie ({categories.reduce((acc, c) => acc + (c.total_items || 0), 0)})
               </option>
               {categories.map((c) => (
                 <option key={c.id} value={c.id} className="bg-[#14110e]">
@@ -549,13 +549,13 @@ export default function AdminMenuPage() {
               className="rounded-xl border border-white/10 bg-black/40 px-3 py-2.5 text-xs text-stone-300 transition focus:border-[#d4af37] focus:outline-none"
             >
               <option value="ALL" className="bg-[#14110e]">
-                All Availability
+                Wszystkie statusy dostępności
               </option>
               <option value="AVAILABLE" className="bg-[#14110e]">
-                🟢 Available
+                🟢 Dostępne
               </option>
               <option value="OUT_OF_STOCK" className="bg-[#14110e]">
-                🔴 Out of Stock
+                🔴 Brak w magazynie
               </option>
             </select>
 
@@ -572,7 +572,7 @@ export default function AdminMenuPage() {
               }`}
             >
               <Percent className="h-3.5 w-3.5" />
-              <span>Promotion</span>
+              <span>Promocja</span>
             </button>
 
             {/* Filter Best Seller Button */}
@@ -588,7 +588,7 @@ export default function AdminMenuPage() {
               }`}
             >
               <Sparkles className="h-3.5 w-3.5" />
-              <span>Best Seller</span>
+              <span>Bestseller</span>
             </button>
 
             {/* Sort Options */}
@@ -601,25 +601,25 @@ export default function AdminMenuPage() {
               className="rounded-xl border border-white/10 bg-black/40 px-3 py-2.5 text-xs text-stone-300 transition focus:border-[#d4af37] focus:outline-none"
             >
               <option value="default" className="bg-[#14110e]">
-                Display Order
+                Kolejność wyświetlania
               </option>
               <option value="price_asc" className="bg-[#14110e]">
-                Price: Low to High
+                Cena: od najniższej
               </option>
               <option value="price_desc" className="bg-[#14110e]">
-                Price: High to Low
+                Cena: od najwyższej
               </option>
               <option value="name_asc" className="bg-[#14110e]">
-                Dish Name (A – Z)
+                Nazwa dania (A – Z)
               </option>
               <option value="newest" className="bg-[#14110e]">
-                Recently Added
+                Ostatnio dodane
               </option>
             </select>
 
             <button
               onClick={fetchMenuData}
-              title="Reload menu data"
+              title="Odśwież dane menu"
               className="rounded-xl border border-white/10 bg-white/5 p-2.5 text-stone-400 transition hover:bg-white/10 hover:text-white"
             >
               <RotateCw className="h-4 w-4" />
@@ -634,12 +634,12 @@ export default function AdminMenuPage() {
           <table className="w-full text-left text-xs">
             <thead>
               <tr className="border-b border-white/10 bg-[#1c1813] text-[11px] font-bold tracking-wider text-stone-400 uppercase">
-                <th className="py-3.5 pr-4 pl-6">Dish</th>
-                <th className="px-4 py-3.5">Category</th>
-                <th className="px-4 py-3.5">Pricing & Promo</th>
-                <th className="px-4 py-3.5">Availability</th>
-                <th className="px-4 py-3.5">Badges</th>
-                <th className="py-3.5 pr-6 pl-4 text-right">Actions</th>
+                <th className="py-3.5 pr-4 pl-6">Danie</th>
+                <th className="px-4 py-3.5">Kategoria</th>
+                <th className="px-4 py-3.5">Cena i promocja</th>
+                <th className="px-4 py-3.5">Dostępność</th>
+                <th className="px-4 py-3.5">Oznaczenia</th>
+                <th className="py-3.5 pr-6 pl-4 text-right">Akcje</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/5">
@@ -647,7 +647,7 @@ export default function AdminMenuPage() {
                 <tr>
                   <td colSpan="6" className="py-16 text-center">
                     <Loader2 className="mx-auto h-7 w-7 animate-spin text-[#d4af37]" />
-                    <p className="mt-2 text-xs text-stone-400">Loading culinary menu...</p>
+                    <p className="mt-2 text-xs text-stone-400">Wczytywanie karty dań...</p>
                   </td>
                 </tr>
               ) : errorMsg ? (
@@ -661,8 +661,8 @@ export default function AdminMenuPage() {
                 <tr>
                   <td colSpan="6" className="py-16 text-center text-stone-400">
                     <UtensilsCrossed className="mx-auto h-8 w-8 text-stone-600" />
-                    <p className="mt-2 font-medium">No dishes found matching criteria</p>
-                    <p className="text-[11px] text-stone-500">Try adjusting search terms or clearing active filters</p>
+                    <p className="mt-2 font-medium">Nie znaleziono dań spełniających kryteria</p>
+                    <p className="text-[11px] text-stone-500">Spróbuj zmienić wyszukiwaną frazę lub wyczyścić aktywne filtry</p>
                   </td>
                 </tr>
               ) : (
@@ -710,7 +710,7 @@ export default function AdminMenuPage() {
                       {/* Column 2: Category */}
                       <td className="px-4 py-3.5">
                         <span className="inline-flex rounded-full border border-[#d4af37]/30 bg-[#d4af37]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#f5d77f]">
-                          {dish.category_name || 'Uncategorized'}
+                          {dish.category_name || 'Bez kategorii'}
                         </span>
                       </td>
 
@@ -748,7 +748,7 @@ export default function AdminMenuPage() {
                               ? 'bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500/25'
                               : 'bg-rose-500/15 text-rose-400 hover:bg-rose-500/25'
                           } disabled:opacity-50`}
-                          title="Click to toggle availability"
+                          title="Kliknij, aby zmienić dostępność"
                         >
                           {togglingId === dish.id ? (
                             <Loader2 className="h-3 w-3 animate-spin text-current" />
@@ -759,7 +759,7 @@ export default function AdminMenuPage() {
                               }`}
                             />
                           )}
-                          <span>{isAvailable ? 'Available' : 'Out of Stock'}</span>
+                          <span>{isAvailable ? 'Dostępne' : 'Brak w magazynie'}</span>
                         </button>
                       </td>
 
@@ -767,21 +767,21 @@ export default function AdminMenuPage() {
                       <td className="px-4 py-3.5">
                         <div className="flex flex-wrap items-center gap-1">
                           {dish.is_best_seller === 1 && (
-                            <span className="inline-flex items-center gap-1 rounded bg-[#d4af37]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#f5d77f]" title="Top selling signature dish">
+                            <span className="inline-flex items-center gap-1 rounded bg-[#d4af37]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#f5d77f]" title="Najczęściej wybierane danie popisowe">
                               <Sparkles className="h-2.5 w-2.5" />
-                              Best Seller
+                              Bestseller
                             </span>
                           )}
                           {isPromo && (
-                            <span className="inline-flex items-center gap-1 rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-bold text-rose-300" title="Active promotional special">
+                            <span className="inline-flex items-center gap-1 rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-bold text-rose-300" title="Aktywna oferta promocyjna">
                               <Flame className="h-2.5 w-2.5" />
-                              Promo
+                              Promocja
                             </span>
                           )}
                           {dish.is_new === 1 && (
-                            <span className="inline-flex items-center gap-1 rounded bg-sky-500/20 px-1.5 py-0.5 text-[9px] font-bold text-sky-300" title="New culinary addition">
+                            <span className="inline-flex items-center gap-1 rounded bg-sky-500/20 px-1.5 py-0.5 text-[9px] font-bold text-sky-300" title="Nowość w karcie dań">
                               <Star className="h-2.5 w-2.5" />
-                              New
+                              Nowość
                             </span>
                           )}
                           {!dish.is_best_seller && !isPromo && !dish.is_new && (
@@ -796,7 +796,7 @@ export default function AdminMenuPage() {
                           <button
                             onClick={() => handleOpenEditModal(dish)}
                             className="rounded-lg border border-white/10 bg-white/5 p-1.5 text-stone-300 transition hover:border-[#d4af37] hover:text-[#d4af37]"
-                            title="Edit dish details"
+                            title="Edytuj szczegóły dania"
                           >
                             <Edit2 className="h-3.5 w-3.5" />
                           </button>
@@ -804,7 +804,7 @@ export default function AdminMenuPage() {
                           <button
                             onClick={() => setDeleteConfirmDish(dish)}
                             className="rounded-lg border border-rose-500/20 bg-rose-500/10 p-1.5 text-rose-300 transition hover:bg-rose-500/20"
-                            title="Remove dish from menu"
+                            title="Usuń danie z menu"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
@@ -820,9 +820,9 @@ export default function AdminMenuPage() {
 
         {/* Pagination */}
         {pagination.totalPages > 1 && (
-          <div className="flex items-center justify-between border-t border-white/10 px-6 py-3.5 text-xs text-stone-400">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-t border-white/10 px-4 sm:px-6 py-3.5 text-xs text-stone-400">
             <span>
-              Page <strong>{pagination.page}</strong> of {pagination.totalPages} ({pagination.total} items total)
+              Strona <strong>{pagination.page}</strong> z {pagination.totalPages} (łącznie {pagination.total} pozycji)
             </span>
             <div className="flex items-center gap-2">
               <button
@@ -830,14 +830,14 @@ export default function AdminMenuPage() {
                 onClick={() => setPage((prev) => Math.max(1, prev - 1))}
                 className="rounded-lg border border-white/10 bg-white/5 px-3 py-1 font-semibold text-stone-300 transition hover:bg-white/10 disabled:opacity-40"
               >
-                Previous
+                Poprzednia
               </button>
               <button
                 disabled={page >= pagination.totalPages}
                 onClick={() => setPage((prev) => Math.min(pagination.totalPages, prev + 1))}
                 className="rounded-lg border border-white/10 bg-white/5 px-3 py-1 font-semibold text-stone-300 transition hover:bg-white/10 disabled:opacity-40"
               >
-                Next
+                Następna
               </button>
             </div>
           </div>
@@ -862,10 +862,10 @@ export default function AdminMenuPage() {
                   </div>
                   <div>
                     <h3 className="font-serif-luxury text-xl font-bold text-white">
-                      {editingDish ? 'Edit Dish Profile' : 'Add New Menu Item'}
+                      {editingDish ? 'Edytuj danie' : 'Dodaj nową pozycję do menu'}
                     </h3>
                     <p className="text-xs text-stone-400">
-                      {editingDish ? `Editing: ${editingDish.name}` : 'Enter dish culinary details and pricing'}
+                      {editingDish ? `Edytujesz: ${editingDish.name}` : 'Wprowadź szczegóły kulinarne oraz cenę dania'}
                     </p>
                   </div>
                 </div>
@@ -890,12 +890,12 @@ export default function AdminMenuPage() {
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
                     <label className="block font-semibold text-stone-300">
-                      Dish Name <span className="text-rose-400">*</span>
+                      Nazwa dania <span className="text-rose-400">*</span>
                     </label>
                     <input
                       type="text"
                       {...register('name')}
-                      placeholder="Wagyu A5 Ribeye Steak"
+                      placeholder="Stek z antrykotu Wagyu A5"
                       className={`mt-1.5 w-full rounded-xl border bg-black/40 px-3.5 py-2.5 text-white transition focus:outline-none ${
                         errors.name ? 'border-rose-500/80 focus:border-rose-500' : 'border-white/10 focus:border-[#d4af37]'
                       }`}
@@ -910,7 +910,7 @@ export default function AdminMenuPage() {
 
                   <div>
                     <label className="block font-semibold text-stone-300">
-                      Menu Category <span className="text-rose-400">*</span>
+                      Kategoria menu <span className="text-rose-400">*</span>
                     </label>
                     <select
                       {...register('category_id')}
@@ -918,7 +918,7 @@ export default function AdminMenuPage() {
                         errors.category_id ? 'border-rose-500/80 focus:border-rose-500' : 'border-white/10 focus:border-[#d4af37]'
                       }`}
                     >
-                      <option value="" className="bg-[#14110e]">-- Select Category --</option>
+                      <option value="" className="bg-[#14110e]">-- Wybierz kategorię --</option>
                       {categories.map((c) => (
                         <option key={c.id} value={c.id} className="bg-[#14110e]">
                           {c.name}
@@ -938,12 +938,14 @@ export default function AdminMenuPage() {
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
                     <label className="block font-semibold text-stone-300">
-                      Original Price (VND) <span className="text-rose-400">*</span>
+                      Cena regularna (PLN) <span className="text-rose-400">*</span>
                     </label>
                     <input
                       type="number"
+                      step="any"
+                      min="0"
                       {...register('original_price')}
-                      placeholder="790000"
+                      placeholder="145"
                       className={`mt-1.5 w-full rounded-xl border bg-black/40 px-3.5 py-2.5 text-white transition focus:outline-none ${
                         errors.original_price ? 'border-rose-500/80 focus:border-rose-500' : 'border-white/10 focus:border-[#d4af37]'
                       }`}
@@ -959,18 +961,20 @@ export default function AdminMenuPage() {
                   <div>
                     <div className="flex items-center justify-between">
                       <label className="block font-semibold text-stone-300">
-                        Promotional Price (VND)
+                        Cena promocyjna (PLN)
                       </label>
                       {liveDiscountPercent > 0 && (
                         <span className="rounded bg-rose-500/20 px-1.5 py-0.2 font-mono text-[10px] font-bold text-rose-300">
-                          {liveDiscountPercent}% OFF
+                          -{liveDiscountPercent}%
                         </span>
                       )}
                     </div>
                     <input
                       type="number"
+                      step="any"
+                      min="0"
                       {...register('discount_price')}
-                      placeholder="Leave blank if no discount"
+                      placeholder="Pozostaw puste, jeśli brak rabatu"
                       className={`mt-1.5 w-full rounded-xl border bg-black/40 px-3.5 py-2.5 text-white transition focus:outline-none ${
                         errors.discount_price ? 'border-rose-500/80 focus:border-rose-500' : 'border-white/10 focus:border-[#d4af37]'
                       }`}
@@ -987,7 +991,7 @@ export default function AdminMenuPage() {
                 {/* Row 3: Image URL & Live Preview */}
                 <div>
                   <label className="block font-semibold text-stone-300">
-                    Dish Image URL
+                    Adres URL zdjęcia dania
                   </label>
                   <div className="mt-1.5 flex gap-3">
                     <input
@@ -1002,7 +1006,7 @@ export default function AdminMenuPage() {
                       <div className="h-10 w-10 shrink-0 overflow-hidden rounded-xl border border-white/10 bg-black/40">
                         <img
                           src={watchedImageUrl}
-                          alt="Preview"
+                          alt="Podgląd"
                           className="h-full w-full object-cover"
                           onError={(e) => {
                             e.target.style.display = 'none';
@@ -1022,64 +1026,64 @@ export default function AdminMenuPage() {
                 {/* Row 4: Description */}
                 <div>
                   <label className="block font-semibold text-stone-300">
-                    Dish Description / Ingredients
+                    Opis dania / Składniki
                   </label>
                   <textarea
                     rows={2}
                     {...register('description')}
-                    placeholder="Premium ingredients, freshly prepared with authentic Japanese culinary techniques..."
+                    placeholder="Wyselekcjonowane składniki, świeżo przygotowane według autentycznych japońskich technik kulinarnych..."
                     className="mt-1.5 w-full rounded-xl border border-white/10 bg-black/40 px-3.5 py-2.5 text-white transition focus:border-[#d4af37] focus:outline-none"
                   />
                 </div>
 
                 {/* Row 5: Product Attributes (Key - Value Pairs) */}
                 <div className="space-y-3 rounded-2xl border border-white/10 bg-black/25 p-4">
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <label className="text-xs font-semibold text-stone-200">
-                        Product Attributes
+                        Atrybuty dania
                       </label>
                       <p className="text-[11px] text-stone-400">
-                        Custom specifications (e.g. spiciness, serving size, preparation time, calories)
+                        Dodatkowe informacje (np. ostrość, wielkość porcji, czas przygotowania, kalorie)
                       </p>
                     </div>
                     <button
                       type="button"
                       onClick={handleAddAttribute}
-                      className="flex items-center gap-1.5 rounded-lg border border-[#d4af37]/40 bg-[#d4af37]/15 px-3 py-1.5 text-xs font-semibold text-[#f5d77f] transition hover:bg-[#d4af37]/25"
+                      className="shrink-0 flex items-center gap-1.5 rounded-lg border border-[#d4af37]/40 bg-[#d4af37]/15 px-3 py-1.5 text-xs font-semibold text-[#f5d77f] transition hover:bg-[#d4af37]/25"
                     >
                       <Plus className="h-3.5 w-3.5" />
-                      <span>Add Attribute</span>
+                      <span>Dodaj atrybut</span>
                     </button>
                   </div>
 
                   {attributeList.length === 0 ? (
                     <div className="rounded-xl border border-dashed border-white/10 p-4 text-center text-xs text-stone-500">
-                      No attributes added yet. Click <span className="font-medium text-[#d4af37]">+ Add Attribute</span> to add key-value specifications.
+                      Nie dodano jeszcze atrybutów. Kliknij <span className="font-medium text-[#d4af37]">+ Dodaj atrybut</span>, aby dodać pary klucz–wartość.
                     </div>
                   ) : (
                     <div className="space-y-2">
                       {attributeList.map((attr, index) => (
-                        <div key={attr.id || index} className="flex items-center gap-2">
+                        <div key={attr.id || index} className="flex flex-col sm:flex-row sm:items-center gap-2">
                           <input
                             type="text"
-                            placeholder="Attribute name (e.g. spiciness)"
+                            placeholder="Nazwa atrybutu (np. spiciness)"
                             value={attr.key}
                             onChange={(e) => handleAttributeChange(index, 'key', e.target.value)}
-                            className="w-1/3 rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-xs text-white placeholder-stone-500 transition focus:border-[#d4af37] focus:outline-none"
+                            className="w-full sm:w-1/3 rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-xs text-white placeholder-stone-500 transition focus:border-[#d4af37] focus:outline-none"
                           />
                           <input
                             type="text"
-                            placeholder="Value (e.g. Mild / 2 persons)"
+                            placeholder="Wartość (np. Łagodna / 2 osoby)"
                             value={attr.value}
                             onChange={(e) => handleAttributeChange(index, 'value', e.target.value)}
-                            className="flex-1 rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-xs text-white placeholder-stone-500 transition focus:border-[#d4af37] focus:outline-none"
+                            className="w-full sm:flex-1 min-w-0 rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-xs text-white placeholder-stone-500 transition focus:border-[#d4af37] focus:outline-none"
                           />
                           <button
                             type="button"
                             onClick={() => handleRemoveAttribute(index)}
                             className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-black/40 text-stone-400 transition hover:border-rose-500/50 hover:bg-rose-500/10 hover:text-rose-400"
-                            title="Remove attribute"
+                            title="Usuń atrybut"
                           >
                             <Trash2 className="h-4 w-4" />
                           </button>
@@ -1097,7 +1101,7 @@ export default function AdminMenuPage() {
                       {...register('is_available')}
                       className="h-4 w-4 rounded border-white/20 bg-black/40 text-[#d4af37] focus:ring-[#d4af37]"
                     />
-                    <span className="font-semibold text-stone-300">Available</span>
+                    <span className="font-semibold text-stone-300">Dostępne</span>
                   </label>
 
                   <label className="flex cursor-pointer items-center gap-2">
@@ -1106,7 +1110,7 @@ export default function AdminMenuPage() {
                       {...register('is_best_seller')}
                       className="h-4 w-4 rounded border-white/20 bg-black/40 text-[#d4af37] focus:ring-[#d4af37]"
                     />
-                    <span className="font-semibold text-stone-300">Best Seller</span>
+                    <span className="font-semibold text-stone-300">Bestseller</span>
                   </label>
 
                   <label className="flex cursor-pointer items-center gap-2">
@@ -1115,7 +1119,7 @@ export default function AdminMenuPage() {
                       {...register('is_on_promo')}
                       className="h-4 w-4 rounded border-white/20 bg-black/40 text-[#d4af37] focus:ring-[#d4af37]"
                     />
-                    <span className="font-semibold text-stone-300">On Promotion</span>
+                    <span className="font-semibold text-stone-300">W promocji</span>
                   </label>
 
                   <label className="flex cursor-pointer items-center gap-2">
@@ -1124,14 +1128,14 @@ export default function AdminMenuPage() {
                       {...register('is_new')}
                       className="h-4 w-4 rounded border-white/20 bg-black/40 text-[#d4af37] focus:ring-[#d4af37]"
                     />
-                    <span className="font-semibold text-stone-300">New Arrival</span>
+                    <span className="font-semibold text-stone-300">Nowość</span>
                   </label>
                 </div>
 
                 {/* Row 6: Sort Order */}
                 <div className="w-1/2">
                   <label className="block font-semibold text-stone-300">
-                    Display Sort Order
+                    Kolejność wyświetlania
                   </label>
                   <input
                     type="number"
@@ -1148,7 +1152,7 @@ export default function AdminMenuPage() {
                     onClick={handleCloseDishModal}
                     className="rounded-full border border-white/15 px-5 py-2.5 font-semibold text-stone-300 hover:bg-white/5"
                   >
-                    Cancel
+                    Anuluj
                   </button>
                   <button
                     type="submit"
@@ -1158,10 +1162,10 @@ export default function AdminMenuPage() {
                     {dishSubmitting ? (
                       <>
                         <Loader2 className="h-4 w-4 animate-spin text-[#0c0a09]" />
-                        <span>Saving...</span>
+                        <span>Zapisywanie...</span>
                       </>
                     ) : (
-                      <span>{editingDish ? 'Save Changes' : 'Add to Menu'}</span>
+                      <span>{editingDish ? 'Zapisz zmiany' : 'Dodaj do menu'}</span>
                     )}
                   </button>
                 </div>
@@ -1188,10 +1192,10 @@ export default function AdminMenuPage() {
                 </div>
                 <div>
                   <h3 className="font-serif-luxury text-lg font-bold text-white">
-                    Menu Categories
+                    Kategorie menu
                   </h3>
                   <p className="text-xs text-stone-400">
-                    Manage and organize culinary categories across the restaurant
+                    Zarządzaj i porządkuj kategorie kulinarne w restauracji
                   </p>
                 </div>
               </div>
@@ -1206,7 +1210,7 @@ export default function AdminMenuPage() {
 
             {/* Form Add New Category */}
             <form onSubmit={handleCreateCategory} className="mt-4 space-y-3 rounded-2xl border border-white/10 bg-black/30 p-4">
-              <h4 className="font-semibold text-stone-200 text-xs">Add New Category</h4>
+              <h4 className="font-semibold text-stone-200 text-xs">Dodaj nową kategorię</h4>
               {catError && (
                 <p className="text-[11px] text-rose-400">{catError}</p>
               )}
@@ -1216,7 +1220,7 @@ export default function AdminMenuPage() {
                   required
                   value={newCatName}
                   onChange={(e) => setNewCatName(e.target.value)}
-                  placeholder="Category name (e.g. Charcoal Robata Grill)"
+                  placeholder="Nazwa kategorii (np. Grill Robata na węglu drzewnym)"
                   className="w-full rounded-xl border border-white/10 bg-black/50 px-3.5 py-2 text-xs text-white placeholder-stone-500 focus:border-[#d4af37] focus:outline-none"
                 />
               </div>
@@ -1225,7 +1229,7 @@ export default function AdminMenuPage() {
                   type="text"
                   value={newCatDesc}
                   onChange={(e) => setNewCatDesc(e.target.value)}
-                  placeholder="Category description (optional)"
+                  placeholder="Opis kategorii (opcjonalnie)"
                   className="w-full rounded-xl border border-white/10 bg-black/50 px-3.5 py-2 text-xs text-white placeholder-stone-500 focus:border-[#d4af37] focus:outline-none"
                 />
               </div>
@@ -1240,14 +1244,14 @@ export default function AdminMenuPage() {
                   ) : (
                     <Plus className="h-3.5 w-3.5" />
                   )}
-                  <span>Add Category</span>
+                  <span>Dodaj kategorię</span>
                 </button>
               </div>
             </form>
 
             {/* Existing Categories List */}
             <div className="mt-4 space-y-2">
-              <h4 className="font-semibold text-stone-300 text-xs">Existing Categories ({categories.length})</h4>
+              <h4 className="font-semibold text-stone-300 text-xs">Istniejące kategorie ({categories.length})</h4>
               <div className="divide-y divide-white/5 rounded-2xl border border-white/10 bg-black/20">
                 {categories.map((cat) => (
                   <div key={cat.id} className="flex items-center justify-between p-3 text-xs">
@@ -1256,7 +1260,7 @@ export default function AdminMenuPage() {
                       <p className="font-mono text-[10px] text-stone-400">/{cat.slug}</p>
                     </div>
                     <span className="rounded-full bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-[#d4af37]">
-                      {cat.total_items || 0} items
+                      {cat.total_items || 0} poz.
                     </span>
                   </div>
                 ))}
@@ -1280,14 +1284,14 @@ export default function AdminMenuPage() {
               <Trash2 className="h-6 w-6" />
             </div>
             <h3 className="mt-4 font-serif-luxury text-lg font-bold text-white">
-              Confirm Dish Removal
+              Potwierdź usunięcie dania
             </h3>
             <p className="mt-1 text-xs leading-relaxed text-stone-400">
-              Are you sure you want to remove dish{' '}
+              Czy na pewno chcesz usunąć danie{' '}
               <strong className="text-white">
-                "{deleteConfirmDish.name}"
+                „{deleteConfirmDish.name}”
               </strong>{' '}
-              from the menu? It will be archived (soft-deleted) and hidden from guest ordering.
+              z menu? Zostanie ono zarchiwizowane i ukryte przed gośćmi.
             </p>
 
             <div className="mt-6 flex items-center justify-end gap-2.5">
@@ -1296,7 +1300,7 @@ export default function AdminMenuPage() {
                 onClick={() => setDeleteConfirmDish(null)}
                 className="rounded-full border border-white/15 px-4 py-2 text-xs font-semibold text-stone-300 hover:bg-white/5"
               >
-                Cancel
+                Anuluj
               </button>
               <button
                 type="button"
@@ -1307,7 +1311,7 @@ export default function AdminMenuPage() {
                 {deleting ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
                 ) : (
-                  <span>Confirm Delete</span>
+                  <span>Potwierdź usunięcie</span>
                 )}
               </button>
             </div>

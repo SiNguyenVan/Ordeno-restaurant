@@ -169,8 +169,8 @@ const UserRepository = {
       data.password_hash,
       data.full_name.trim(),
       data.phone ? data.phone.trim() : null,
-      data.avatar_url || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80',
-      data.role || 'STAFF',
+      data.avatar_url ? data.avatar_url.trim() : null,
+      data.role,
       data.status || 'ACTIVE',
       data.salary ? Number(data.salary) : 0,
       data.hire_date || new Date().toISOString().split('T')[0]

@@ -9,6 +9,7 @@ import MenuItemDetailPage from '../pages/MenuItemDetailPage';
 import BookingPage from '../pages/BookingPage';
 import BookingLookupPage from '../pages/BookingLookupPage';
 import CartPage from '../pages/CartPage';
+import PaymentResultPage from '../pages/PaymentResultPage';
 import ContactPage from '../pages/ContactPage';
 import NotFoundPage from '../pages/NotFoundPage';
 
@@ -19,6 +20,7 @@ import AdminStaffPage from '../pages/admin/AdminStaffPage';
 import AdminMenuPage from '../pages/admin/AdminMenuPage';
 import AdminSpacePage from '../pages/admin/AdminSpacePage';
 import AdminBookingPage from '../pages/admin/AdminBookingPage';
+import AdminSettingPage from '../pages/admin/AdminSettingPage';
 import AdminProtectedRoute from '../components/admin/AdminProtectedRoute';
 
 export default function AppRoutes() {
@@ -41,6 +43,7 @@ export default function AppRoutes() {
         <Route path="spaces" element={<AdminSpacePage />} />
         <Route path="menu" element={<AdminMenuPage />} />
         <Route path="bookings" element={<AdminBookingPage />} />
+        <Route path="settings" element={<AdminSettingPage />} />
         <Route path="*" element={<Navigate to="/admin/staff" replace />} />
       </Route>
 
@@ -61,6 +64,7 @@ export default function AppRoutes() {
         <Route path="lien-he" element={<ContactPage />} />
         <Route path="cart" element={<CartPage />} />
         <Route path="gio-hang" element={<CartPage />} />
+        <Route path="payment/result" element={<PaymentResultPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>

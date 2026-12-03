@@ -16,6 +16,7 @@ import {
   Sparkles,
   ChevronRight,
   UserCheck,
+  Sliders,
 } from 'lucide-react';
 import { useAdminAuth } from '../../context';
 
@@ -27,28 +28,33 @@ export default function AdminLayout() {
   const navLinks = [
     {
       to: '/admin/staff',
-      label: 'Staff Management',
+      label: 'Zarządzanie personelem',
       icon: Users,
-      badge: 'Core',
+      badge: 'Kluczowe',
     },
     {
       to: '/admin/spaces',
-      label: 'Rooms & Spaces',
+      label: 'Sale i przestrzenie',
       icon: Compass,
     },
     {
       to: '/admin/menu',
-      label: 'Menu Management',
+      label: 'Zarządzanie menu',
       icon: UtensilsCrossed,
     },
     {
       to: '/admin/bookings',
-      label: 'Reservations',
+      label: 'Rezerwacje',
       icon: CalendarCheck,
     },
     {
+      to: '/admin/settings',
+      label: 'Ustawienia systemu',
+      icon: Sliders,
+    },
+    {
       to: '/admin',
-      label: 'System Overview',
+      label: 'Przegląd systemu',
       icon: LayoutDashboard,
       end: true,
     },
@@ -90,14 +96,14 @@ export default function AdminLayout() {
                   Admin
                 </span>
               </div>
-              <p className="text-[11px] text-stone-400">Executive Management</p>
+              <p className="text-[11px] text-stone-400">Panel zarządzania</p>
             </div>
           </Link>
 
           {/* Navigation Links */}
           <nav className="space-y-1.5 pt-2">
             <span className="px-3 text-[10px] font-bold tracking-wider text-stone-500 uppercase">
-              Management Modules
+              Moduły zarządzania
             </span>
 
             {navLinks.map((item) => {
@@ -141,17 +147,16 @@ export default function AdminLayout() {
         {/* Current Logged-in Staff Card */}
         <div className="space-y-3 rounded-2xl border border-white/10 bg-[#16120e] p-3.5">
           <div className="flex items-center gap-3">
-            <img
-              src={
-                adminUser?.avatar_url ||
-                'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80'
-              }
-              alt={adminUser?.full_name}
-              className="h-10 w-10 rounded-xl object-cover ring-1 ring-[#d4af37]/40"
-            />
+            {adminUser?.avatar_url && (
+              <img
+                src={adminUser.avatar_url}
+                alt={adminUser?.full_name}
+                className="h-10 w-10 rounded-xl object-cover ring-1 ring-[#d4af37]/40"
+              />
+            )}
             <div className="min-w-0 flex-1">
               <h4 className="truncate text-xs font-bold text-white">
-                {adminUser?.full_name || 'Administrator'}
+                {adminUser?.full_name}
               </h4>
               <div className="mt-0.5 flex items-center gap-1.5">
                 <span
@@ -159,7 +164,7 @@ export default function AdminLayout() {
                     adminUser?.role
                   )}`}
                 >
-                  {adminUser?.role || 'STAFF'}
+                  {adminUser?.role}
                 </span>
                 {adminUser?.branch_name && (
                   <span className="truncate text-[10px] text-stone-400">
@@ -174,19 +179,19 @@ export default function AdminLayout() {
             <Link
               to="/"
               className="flex items-center gap-1 text-[11px] text-stone-400 transition hover:text-[#d4af37]"
-              title="Visit customer site"
+              title="Przejdź do strony dla gości"
             >
               <ExternalLink className="h-3 w-3" />
-              <span>Public Site</span>
+              <span>Strona główna</span>
             </Link>
 
             <button
               onClick={logout}
               className="flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium text-rose-400 transition hover:bg-rose-500/10 hover:text-rose-300"
-              title="Sign out of system"
+              title="Wyloguj się z systemu"
             >
               <LogOut className="h-3.5 w-3.5" />
-              <span>Sign Out</span>
+              <span>Wyloguj</span>
             </button>
           </div>
         </div>
@@ -199,7 +204,7 @@ export default function AdminLayout() {
             className="fixed inset-0 bg-black/80 backdrop-blur-sm"
             onClick={() => setMobileSidebarOpen(false)}
           />
-          <div className="relative flex w-72 flex-col justify-between border-r border-[#d4af37]/20 bg-[#120f0c] p-5 shadow-2xl">
+          <div className="relative flex w-72 max-w-[85vw] flex-col justify-between overflow-y-auto border-r border-[#d4af37]/20 bg-[#120f0c] p-5 shadow-2xl">
             <div className="space-y-6">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
@@ -249,7 +254,7 @@ export default function AdminLayout() {
               className="flex w-full items-center justify-center gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 py-2.5 text-xs font-semibold text-rose-300"
             >
               <LogOut className="h-4 w-4" />
-              <span>Sign Out</span>
+              <span>Wyloguj</span>
             </button>
           </div>
         </div>
@@ -268,14 +273,20 @@ export default function AdminLayout() {
             </button>
 
             <div className="flex items-center gap-2 text-xs text-stone-400">
-              <span className="hidden sm:inline">Ordeno Administration</span>
+              <span className="hidden sm:inline">Administracja Ordeno</span>
               <ChevronRight className="hidden h-3.5 w-3.5 sm:inline" />
               <span className="font-semibold text-[#d4af37]">
                 {location.pathname === '/admin/staff'
-                  ? 'Staff & Access Control'
+                  ? 'Personel i uprawnienia'
                   : location.pathname === '/admin/menu'
-                  ? 'Menu & Culinary Management'
-                  : 'Executive Portal'}
+                  ? 'Zarządzanie menu i kuchnią'
+                  : location.pathname === '/admin/spaces'
+                  ? 'Sale i przestrzenie'
+                  : location.pathname === '/admin/bookings'
+                  ? 'Stanowisko rezerwacji'
+                  : location.pathname === '/admin/settings'
+                  ? 'Ustawienia systemu'
+                  : 'Panel główny'}
               </span>
             </div>
           </div>
@@ -286,12 +297,12 @@ export default function AdminLayout() {
               className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3.5 py-1.5 text-xs font-medium text-stone-300 transition hover:border-[#d4af37] hover:text-[#d4af37]"
             >
               <ExternalLink className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Customer Site</span>
+              <span className="hidden sm:inline">Strona dla gości</span>
             </Link>
 
             <div className="hidden items-center gap-2 rounded-full border border-white/10 bg-[#16120e] px-3 py-1 text-xs text-stone-300 md:flex">
               <div className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-              <span>System Online</span>
+              <span>System aktywny</span>
             </div>
           </div>
         </header>

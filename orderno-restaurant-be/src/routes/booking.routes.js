@@ -43,16 +43,7 @@ router.post(
   BookingController.createBooking
 );
 
-// PUT /api/bookings/admin/:id - Update reservation details
-router.put(
-  '/admin/:id',
-  authMiddleware,
-  staffAndAdminRoles,
-  validateBody(updateBookingSchema),
-  BookingController.updateBooking
-);
-
-// PATCH /api/bookings/admin/:id/status - Quick status transition
+// PATCH /api/bookings/admin/:id/status - Quick status transition & concierge note (editing full booking details is disabled)
 router.patch(
   '/admin/:id/status',
   authMiddleware,

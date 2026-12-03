@@ -1,4 +1,10 @@
-const { BookingRepository, SpaceTypeRepository, MenuItemRepository } = require('../repositories');
+const {
+  BookingRepository,
+  SpaceTypeRepository,
+  MenuItemRepository,
+  SettingRepository,
+} = require('../repositories');
+const StuartService = require('./stuart.service');
 const HttpError = require('../utils/HttpError');
 
 const calculateBookingPricing = ({
@@ -82,7 +88,7 @@ const BookingService = {
   getByCode: async (code) => {
     const booking = BookingRepository.getByCode(code);
     if (!booking) {
-      throw new HttpError(404, `Reservation with code '${code}' not found`);
+       throw new HttpError(404, `Reservation with code '${code}' not found`);
     }
     return booking;
   },
@@ -93,6 +99,35 @@ const BookingService = {
 
   createBooking: async (data) => {
     const bookingType = data.booking_type || 'REGULAR_TABLE';
+    let stuartShippingFee = 0;
+
+    if (bookingType === 'DELIVERY') {
+      const dropoffCoords = StuartService.extractDeliveryCoords(data.special_requests);
+      const dropoffAddress = StuartService.extractDeliveryAddress(data.special_requests);
+      const locSetting = SettingRepository.getByKey('location');
+      const hotlineSetting = SettingRepository.getByKey('restaurant_hotline');
+
+      const stuartCheck = await StuartService.validateAndPriceDelivery({
+        pickupLocation: locSetting?.value,
+        dropoffLocation: dropoffCoords,
+        dropoffAddress,
+        pickupPhone: hotlineSetting?.value,
+        dropoffPhone: data.customer_phone,
+        transportType: data.transport_type,
+      });
+
+      if (!stuartCheck.valid) {
+        throw new HttpError(400, stuartCheck.message);
+      }
+
+      stuartShippingFee = Number(stuartCheck.shippingFee);
+      if (!Number.isFinite(stuartShippingFee) || stuartShippingFee < 0) {
+        throw new HttpError(502, 'Invalid shipping fee returned from Stuart');
+      }
+    } else if (data.shipping_fee !== undefined && data.shipping_fee !== null) {
+      stuartShippingFee = Number(data.shipping_fee);
+    }
+
     const pricing = calculateBookingPricing({
       bookingType,
       spaceTypeId: data.space_type_id,
@@ -100,13 +135,19 @@ const BookingService = {
       items: data.items || [],
     });
 
-    return BookingRepository.create({
+    const created = BookingRepository.create({
       ...data,
       booking_type: bookingType,
       space_type_id: pricing.space_type_id,
       items: pricing.items,
-      estimated_budget: pricing.estimated_budget,
+      estimated_budget: pricing.estimated_budget + stuartShippingFee,
+      shipping_fee: stuartShippingFee,
     });
+
+    return {
+      ...created,
+      shipping_fee: Number(created.shipping_fee),
+    };
   },
 
   updateBooking: async (id, data) => {

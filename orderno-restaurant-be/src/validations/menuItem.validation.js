@@ -29,14 +29,13 @@ const createMenuItemSchema = z
       ),
 
     original_price: z.coerce
-      .number({ required_error: 'Giá gốc là bắt buộc' })
-      .min(0, 'Giá gốc phải lớn hơn hoặc bằng 0'),
+      .number({ required_error: 'Original price (PLN) is required' })
+      .min(0, 'Original price (PLN) must be greater than or equal to 0'),
 
-    discount_price: z.coerce
-      .number()
-      .min(0, 'Giá khuyến mãi không được âm')
+    discount_price: z
+      .union([z.literal(''), z.null(), z.coerce.number().min(0, 'Discount price (PLN) cannot be negative')])
       .optional()
-      .nullable(),
+      .transform((val) => (val === '' || val === null || val === undefined ? null : Number(val))),
 
     is_best_seller: z.union([z.boolean(), z.number()]).optional().default(0),
 
@@ -113,14 +112,13 @@ const updateMenuItemSchema = z
 
     original_price: z.coerce
       .number()
-      .min(0, 'Giá gốc phải lớn hơn hoặc bằng 0')
+      .min(0, 'Original price (PLN) must be greater than or equal to 0')
       .optional(),
 
-    discount_price: z.coerce
-      .number()
-      .min(0, 'Giá khuyến mãi không được âm')
+    discount_price: z
+      .union([z.literal(''), z.null(), z.coerce.number().min(0, 'Discount price (PLN) cannot be negative')])
       .optional()
-      .nullable(),
+      .transform((val) => (val === '' ? null : val)),
 
     is_best_seller: z.union([z.boolean(), z.number()]).optional(),
 

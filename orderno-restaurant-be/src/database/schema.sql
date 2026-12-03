@@ -58,7 +58,7 @@ CREATE TABLE IF NOT EXISTS party_packages (
     description TEXT,
     image_url TEXT,
     price NUMERIC(12, 2) NOT NULL,
-    price_unit TEXT DEFAULT 'Bàn',
+    price_unit TEXT DEFAULT 'Table',
     min_guests INTEGER DEFAULT 10,
     perks TEXT,
     is_active INTEGER DEFAULT 1,
@@ -91,8 +91,14 @@ CREATE TABLE IF NOT EXISTS bookings (
     event_type TEXT,
     party_package_id INTEGER REFERENCES party_packages(id),
     estimated_budget NUMERIC(14, 2),
+    shipping_fee NUMERIC(12, 2) DEFAULT 0,
     special_requests TEXT,
-    status TEXT DEFAULT 'PENDING',
+    status TEXT DEFAULT 'WAITING_CONFIRMATION',
+    payment_method TEXT NOT NULL DEFAULT 'AT_TABLE',
+    payment_status TEXT NOT NULL DEFAULT 'UNPAID',
+    transport_type TEXT,
+    stuart_id TEXT,
+    stuart_tracking_url TEXT,
     admin_note TEXT,
     is_deleted INTEGER NOT NULL DEFAULT 0,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
@@ -140,3 +146,56 @@ CREATE TABLE IF NOT EXISTS users (
 
 CREATE INDEX IF NOT EXISTS idx_users_role_status ON users(role, status);
 CREATE INDEX IF NOT EXISTS idx_users_deleted ON users(is_deleted);
+
+-- 8. BẢNG CẤU HÌNH HỆ THỐNG (SETTINGS)
+CREATE TABLE IF NOT EXISTS settings (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    key TEXT NOT NULL,
+    value TEXT NOT NULL,
+    type TEXT NOT NULL, -- 'RESTAURANT_INFO'
+    description TEXT,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_settings_key ON settings(key);
+CREATE INDEX IF NOT EXISTS idx_settings_type ON settings(type);
+
+-- 9. BẢNG LỊCH SỬ GIAO DỊCH THANH TOÁN (PAYMENTS)
+CREATE TABLE IF NOT EXISTS payments (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    booking_id INTEGER NOT NULL REFERENCES bookings(id) ON DELETE CASCADE,
+    provider TEXT NOT NULL DEFAULT 'PAYU',
+    provider_order_id TEXT,
+    ext_order_id TEXT UNIQUE NOT NULL,
+    amount INTEGER NOT NULL,
+    currency TEXT NOT NULL DEFAULT 'PLN',
+    status TEXT NOT NULL DEFAULT 'CREATED',
+    redirect_url TEXT,
+    raw_webhook TEXT,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_payments_booking_id ON payments(booking_id);
+CREATE INDEX IF NOT EXISTS idx_payments_provider_order_id ON payments(provider_order_id);
+CREATE INDEX IF NOT EXISTS idx_payments_ext_order_id ON payments(ext_order_id);
+
+-- 10. DELIVERY DISPATCH JOBS (DELIVERIES - STUART)
+CREATE TABLE IF NOT EXISTS deliveries (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    booking_id INTEGER UNIQUE NOT NULL REFERENCES bookings(id) ON DELETE CASCADE,
+    provider TEXT NOT NULL DEFAULT 'STUART',
+    external_job_id TEXT,
+    status TEXT NOT NULL DEFAULT 'QUEUED',
+    tracking_url TEXT,
+    pickup_address TEXT,
+    dropoff_address TEXT,
+    raw_response TEXT,
+    error_message TEXT,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_deliveries_booking_id ON deliveries(booking_id);
+CREATE INDEX IF NOT EXISTS idx_deliveries_external_job_id ON deliveries(external_job_id);
