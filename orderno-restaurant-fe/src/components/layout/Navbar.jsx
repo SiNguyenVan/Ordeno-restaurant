@@ -109,35 +109,35 @@ export default function Navbar() {
       </div>
 
       {/* Main Navigation */}
-      <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
         {/* Brand Logo */}
         <Link
           to="/"
           onClick={() => setMobileMenuOpen(false)}
-          className="group flex min-w-0 items-center gap-3 text-left focus:outline-none"
+          className="group flex shrink-0 items-center gap-2.5 sm:gap-3 text-left focus:outline-none"
         >
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#d4af37]/50 bg-gradient-to-br from-[#261f16] to-[#120f0b] shadow-lg shadow-[#d4af37]/10 transition group-hover:border-[#d4af37]">
-            <span className="font-serif-luxury text-2xl font-bold tracking-wider text-[#d4af37]">
+          <div className="flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-xl border border-[#d4af37]/50 bg-gradient-to-br from-[#261f16] to-[#120f0b] shadow-lg shadow-[#d4af37]/10 transition group-hover:border-[#d4af37]">
+            <span className="font-serif-luxury text-xl sm:text-2xl font-bold tracking-wider text-[#d4af37]">
               O
             </span>
           </div>
-          <div className="min-w-0">
+          <div>
             <div className="flex items-center gap-2">
-              <span className="font-serif-luxury text-xl font-bold tracking-widest text-white sm:text-2xl">
+              <span className="font-serif-luxury text-xl font-bold tracking-widest text-white sm:text-2xl whitespace-nowrap">
                 ORDENO
               </span>
-              <span className="rounded bg-[#d4af37]/15 px-1.5 py-0.5 text-[10px] font-semibold tracking-widest text-[#d4af37] uppercase ring-1 ring-[#d4af37]/30">
+              <span className="whitespace-nowrap rounded bg-[#d4af37]/15 px-1.5 py-0.5 text-[10px] font-semibold tracking-widest text-[#d4af37] uppercase ring-1 ring-[#d4af37]/30">
                 Fine Dining
               </span>
             </div>
-            <p className="hidden text-[11px] tracking-wider text-stone-400 sm:block">
+            <p className="hidden whitespace-nowrap text-[10px] tracking-wider text-stone-400 sm:block lg:hidden 2xl:block">
               ORIENTALNA HARMONIA • FUZJA JAPOŃSKO-WIETNAMSKA
             </p>
           </div>
         </Link>
 
         {/* Desktop Nav Pills */}
-        <nav className="hidden items-center gap-1.5 xl:gap-2 lg:flex">
+        <nav className="hidden items-center gap-1 xl:gap-1.5 lg:flex">
           {navItems.map((item) => {
             const Icon = item.icon;
             return (
@@ -145,8 +145,9 @@ export default function Navbar() {
                 key={item.path}
                 to={item.path}
                 end={item.path === '/'}
+                title={item.label}
                 className={({ isActive }) =>
-                  `relative flex items-center gap-2 whitespace-nowrap rounded-full px-3.5 xl:px-4.5 py-2 text-xs xl:text-sm font-medium transition-all duration-200 ${
+                  `relative flex items-center gap-1.5 xl:gap-2 whitespace-nowrap rounded-full px-3 xl:px-3.5 py-2 text-xs xl:text-sm font-medium transition-all duration-200 ${
                     isActive
                       ? 'bg-gradient-to-r from-[#d4af37] to-[#b8860b] font-semibold text-[#0c0a09] shadow-lg shadow-[#d4af37]/25'
                       : 'text-stone-300 hover:bg-white/5 hover:text-white'
@@ -156,12 +157,11 @@ export default function Navbar() {
                 {({ isActive }) => (
                   <>
                     <Icon
-                      className={`h-4 w-4 ${
+                      className={`h-4 w-4 shrink-0 ${
                         isActive ? 'text-[#0c0a09]' : 'text-[#d4af37]'
                       }`}
                     />
-                    <span className="xl:hidden">{item.shortLabel}</span>
-                    <span className="hidden xl:inline">{item.label}</span>
+                    <span>{item.shortLabel}</span>
 
                     {item.badge && (
                       <span

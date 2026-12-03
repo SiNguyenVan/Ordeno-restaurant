@@ -1,6 +1,4 @@
-import axiosClient from './axiosClient';
-
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
+import axiosClient, { API_BASE_URL } from './axiosClient';
 
 /**
  * API service for Online Payments (PayU)
