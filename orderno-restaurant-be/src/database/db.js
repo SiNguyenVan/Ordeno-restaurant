@@ -19,6 +19,8 @@ const DB_PATH = path.resolve(PROJECT_ROOT, process.env.DB_PATH || 'restaurant_mv
 const SCHEMA_PATH = path.join(__dirname, 'schema.sql');
 const SEED_PATH = path.join(__dirname, 'seed.sql');
 
+fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
+
 const db = new Database(DB_PATH);
 
 // Bật WAL mode để tối ưu hiệu năng đọc/ghi và bật kiểm tra khóa ngoại
